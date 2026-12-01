@@ -232,4 +232,10 @@ BossMods:RegisterRaidTab("UnbindingOfKithix", {
     game = "retail"
 })
 
+BossMods:RegisterRaidTab("NewRaid", {
+    labelKey = "BossMods_NewRaid",
+    order = 70,
+    game = "retail"
+})
+
 E:FlushModuleFeatureRegistrations("BossMods")

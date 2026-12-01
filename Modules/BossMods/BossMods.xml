@@ -26,6 +26,9 @@
     <Script file="Core\ReadyAssignments.lua"/>
     <Script file="Core\KickDisplay.lua"/>
 
+    <Script file="Raids\NewRaid\AbilityData.lua"/>
+    <Script file="Raids\NewRaid\AbilityAlertConfig.lua"/>
+
     <Script file="Raids\Queldanas\PhaseTimers.lua"/>
     <Script file="Raids\Queldanas\AbilityData.lua"/>
     <Script file="Raids\Queldanas\ReadyAssignments.lua"/>

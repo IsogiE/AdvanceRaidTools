@@ -24,6 +24,14 @@ local BOSS_FEATURES = {
     { featureKey = "UnbindingOfKithixKithix", bossKey = "Kithix", moduleName = "BossMods_KithixAbilityAlerts" }
 }
 
+for _, boss in ipairs(E.NewRaidAbilityData or {}) do
+    BOSS_FEATURES[#BOSS_FEATURES + 1] = {
+        featureKey = boss.featureKey,
+        bossKey = boss.bossKey,
+        moduleName = "BossMods_NewRaidAbilityAlerts"
+    }
+end
+
 local ROW_GAP = 6
 local HEADER_GAP = 10
 local OUTLINE_VALUES = {
@@ -84,7 +92,8 @@ local function getBossData(bossKey)
         E.DreamriftAbilityData,
         E.QueldanasAbilityData,
         E.SporefallAbilityData,
-        E.UnbindingOfKithixAbilityData
+        E.UnbindingOfKithixAbilityData,
+        E.NewRaidAbilityData
     }) do
         for _, boss in ipairs(source or {}) do
             if boss.bossKey == bossKey then
