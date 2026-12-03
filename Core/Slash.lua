@@ -281,6 +281,8 @@ local function handler(input)
         printHelp()
     elseif verb == "update" then
         E:CallModule("Updater", "Trigger")
+    elseif verb == "timers" then
+        E:CallModule("Updater", "Trigger", true)
     elseif verb == "debug" then
         debugHandler(rest)
     else

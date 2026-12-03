@@ -1601,6 +1601,8 @@ L["BossMods_GlowProc"] = "Proc Glow"
 -- Updater
 L["Updater_Title"] = "New ART update available"
 L["Updater_Body"] = "Reload now, or else :)"
+L["Updater_TimersTitle"] = "AdvanceWigs timers"
+L["Updater_TimersBody"] = "AdvanceWigs timers updated, please reload"
 
 L["BossMods_DefaultAlertAppearance"] = "Bar & Text Appearance"
 L["BossMods_RaidAnchors"] = "Raid Anchors"

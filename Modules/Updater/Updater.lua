@@ -10,6 +10,7 @@ local COMM_PREFIX = "ARTUPD"
 local OFFICER_RANK_THRESHOLD = 2
 local ADDITIONAL_UPDATE_SENDER = "isogichi-draenor"
 local POPUP_KEY = "ART_UPDATE_NOTICE"
+local TIMERS_MESSAGE = "timers"
 local IMAGE_POOL = "Dreams"
 
 local POPUP_BODY_PAD = 28
@@ -75,13 +76,17 @@ function Mod:OnReceive(message, sender)
         return
     end
     local senderVersion = E:SafeString(message) or ""
+    if senderVersion == TIMERS_MESSAGE then
+        self:Show(true)
+        return
+    end
     if E:CompareVersions(senderVersion, E.version or "") <= 0 then
         return
     end
     self:Show()
 end
 
-function Mod:Trigger()
+function Mod:Trigger(timers)
     if not canSendUpdate(E:GetUnitFullName("player", true)) then
         return false
     end
@@ -89,11 +94,16 @@ function Mod:Trigger()
     if not Comms then
         return false
     end
+    if timers then
+        Comms:Broadcast(COMM_PREFIX, TIMERS_MESSAGE, "GUILD")
+        self:Show(true)
+        return true
+    end
     Comms:Broadcast(COMM_PREFIX, E.version or "", "GUILD")
     return true
 end
 
-function Mod:Show()
+function Mod:Show(timers)
     if not E:EnsureOptions() then
         return
     end
@@ -120,8 +130,8 @@ function Mod:Show()
     T:Popup({
         key = POPUP_KEY,
         replace = true,
-        title = L["Updater_Title"],
-        text = L["Updater_Body"],
+        title = timers and L["Updater_TimersTitle"] or L["Updater_Title"],
+        text = timers and L["Updater_TimersBody"] or L["Updater_Body"],
         width = popupWidth,
         minWidth = POPUP_MIN_W,
         build = build,
