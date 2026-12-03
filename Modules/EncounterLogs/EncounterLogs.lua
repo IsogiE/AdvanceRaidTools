@@ -6,6 +6,9 @@ local PREFIX_LOG = "ART_ELOG"
 local PREFIX_COLLECT = "ART_ELOG_COL"
 local COLLECTOR_CHARACTERS = {["isogichi-draenor"] = true}
 local MAX_COLLECTOR_RANK = 2
+local IS_TEST_CLIENT = (IsPublicTestClient and IsPublicTestClient()) or (IsTestBuild and IsTestBuild())
+    or (GetCVar and GetCVar("portal") == "test")
+    or false
 local LOG_FORMAT = 2
 local MAX_LINES = 5000
 local MAX_LINE_CHARS = 200
@@ -175,6 +178,7 @@ function Mod:GetOwnGuild()
 end
 
 function Mod:ComputeCollector()
+    if IS_TEST_CLIENT then return true end
     if COLLECTOR_CHARACTERS[normalizeName(E:GetUnitFullName("player", true)) or ""] then return true end
     local guild, rank = self:GetOwnGuild()
     return rank ~= nil and rank <= MAX_COLLECTOR_RANK
@@ -243,6 +247,7 @@ end
 
 function Mod:ShouldRecord()
     if not self:IsEnabled() or not inRaidInstance() then return false end
+    if IS_TEST_CLIENT then return true end
     if self:IsCollector() and self.db.collect == true then return true end
     return #self:GetActiveCollectors() > 0
 end
