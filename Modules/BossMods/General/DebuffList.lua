@@ -11,33 +11,11 @@ E:RegisterModuleDefaults(MODULE_NAME, {
 local Mod = E:NewModule(MODULE_NAME, "AceEvent-3.0")
 
 function Mod:GetSettings()
-    for key, range in pairs({
-        width = {100, 500, 220}, rowHeight = {16, 60, 22}, spacing = {0, 20, 2},
-        fontSize = {8, 32, 12}, previewRows = {1, 40, 5}
-    }) do
-        local value = tonumber(self.db[key])
-        if not value or value ~= value then value = range[3] end
-        self.db[key] = math.floor(math.max(range[1], math.min(range[2], value)) + 0.5)
-    end
-    return self.db
+    return BossMods.Engines.FilteredAuraListSettings(self.db)
 end
 
 function Mod:GetMembers()
-    local units, members = {}, {}
-    if IsInRaid() then
-        for index = 1, GetNumGroupMembers() do units[#units + 1] = "raid" .. index end
-    else
-        units[1] = "player"
-        for index = 1, GetNumSubgroupMembers() do units[#units + 1] = "party" .. index end
-    end
-    for _, unit in ipairs(units) do
-        local name = E.GetNickname and E:GetNickname(unit) or UnitName(unit)
-        local class = UnitClassBase(unit)
-        if not E:IsSecret(name) and not E:IsSecret(class) and name and class then
-            members[#members + 1] = {unit = unit, name = name, class = class}
-        end
-    end
-    return members
+    return BossMods.Engines.FilteredAuraListMembers()
 end
 
 function Mod:Refresh()

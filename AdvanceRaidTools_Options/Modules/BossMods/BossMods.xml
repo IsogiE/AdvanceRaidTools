@@ -40,6 +40,11 @@
     <Script file="General\CustomBarsSettings.lua"/>
     <Script file="General\PrivateAuraListSettings.lua"/>
     <Script file="General\DebuffListSettings.lua"/>
+    <Script file="Raids\Worldcore\AbilityAlertsSettings.lua"/>
+    <Script file="Raids\Worldcore\ReadyAssignmentsSettings.lua"/>
+    <Script file="Raids\Worldcore\OracleDevourSoulSettings.lua"/>
+    <Script file="Raids\Gearhold\AbilityAlertsSettings.lua"/>
+    <Script file="Raids\Gearhold\ReadyAssignmentsSettings.lua"/>
     <Script file="General\AuraSoundSettings.lua"/>
     <Script file="General\WhisperKickAlertSettings.lua"/>
 

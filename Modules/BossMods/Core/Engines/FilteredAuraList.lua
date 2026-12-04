@@ -14,7 +14,8 @@ function Engines.FilteredAuraList(config)
     preview:SetAllPoints()
     preview:Hide()
     local entries, previewRows = {}, {}
-    local enabled, editMode = false, false
+    local enabled, editMode, visible = false, false, true
+    local aura = config.aura or {}
     local settings = CopyTable(config.getSettings())
     local formatter = C_StringUtil.CreateNumericRuleFormatter()
     formatter:SetBreakpoints({{
@@ -90,10 +91,11 @@ function Engines.FilteredAuraList(config)
         else
             container:SetPoint("TOPLEFT", live, "TOPLEFT")
         end
-        container:AddAuraGroup("debuffs", "HARMFUL", {
-            candidateFilters = {isPriorityAura = true},
+        container:AddAuraGroup("debuffs", aura.filter or "HARMFUL", {
+            maxFrameCount = aura.maxFrameCount,
+            candidateFilters = CopyTable(aura.candidateFilters or {isPriorityAura = true}),
             sortMethod = AuraContainerSortMethod.ExpirationOnly,
-            sortDirection = AuraContainerSortDirection.Normal,
+            sortDirection = aura.reverseSort and AuraContainerSortDirection.Reverse or AuraContainerSortDirection.Normal,
             initializeFrame = function(button) initializeButton(button, entry) end,
             layout = {elementWidth = settings.width, elementHeight = settings.rowHeight + settings.spacing + 1}
         })
@@ -143,15 +145,20 @@ function Engines.FilteredAuraList(config)
             row:Show()
         end
         for index = settings.previewRows + 1, #previewRows do previewRows[index]:Hide() end
-        anchor:SetShown(enabled)
+        anchor:SetShown(enabled and (visible or editMode))
         live:SetShown(not editMode)
         preview:SetShown(editMode)
     end
 
     function handle:SetActive(value)
         enabled = value == true
-        anchor:SetShown(enabled)
+        anchor:SetShown(enabled and (visible or editMode))
         self:Refresh()
+    end
+
+    function handle:SetVisible(value)
+        visible = value == true
+        anchor:SetShown(enabled and (visible or editMode))
     end
 
     function handle:SetEditMode(value)
@@ -162,4 +169,34 @@ function Engines.FilteredAuraList(config)
     end
 
     return handle
+end
+
+function Engines.FilteredAuraListSettings(db)
+    for key, range in pairs({
+        width = {100, 500, 220}, rowHeight = {16, 60, 22}, spacing = {0, 20, 2},
+        fontSize = {8, 32, 12}, previewRows = {1, 40, 5}
+    }) do
+        local value = tonumber(db[key])
+        if not value or value ~= value then value = range[3] end
+        db[key] = math.floor(math.max(range[1], math.min(range[2], value)) + 0.5)
+    end
+    return db
+end
+
+function Engines.FilteredAuraListMembers()
+    local units, members = {}, {}
+    if IsInRaid() then
+        for index = 1, GetNumGroupMembers() do units[#units + 1] = "raid" .. index end
+    else
+        units[1] = "player"
+        for index = 1, GetNumSubgroupMembers() do units[#units + 1] = "party" .. index end
+    end
+    for _, unit in ipairs(units) do
+        local name = E.GetNickname and E:GetNickname(unit) or UnitName(unit)
+        local class = UnitClassBase(unit)
+        if not E:IsSecret(name) and not E:IsSecret(class) and name and class then
+            members[#members + 1] = {unit = unit, name = name, class = class}
+        end
+    end
+    return members
 end

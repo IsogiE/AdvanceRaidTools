@@ -9,6 +9,7 @@
     <Script file="Core\Engines\UnitFrameAura.lua"/>
     <Script file="Core\Engines\FilteredAuraList.lua"/>
     <Script file="Core\Engines\TimelineSequence.lua"/>
+    <Script file="Core\Engines\TimelineChain.lua"/>
     <Script file="Core\Engines\PrivateAuraList.lua"/>
     <Script file="Core\Engines\AssignmentList.lua"/>
     <Script file="Core\Engines\TextAlert.lua"/>
@@ -67,6 +68,19 @@
     <Script file="Raids\UnbindingOfKithix\AbilityAlertConfig.lua"/>
     <Script file="Raids\UnbindingOfKithix\OrbPickup.lua"/>
     <Script file="Raids\UnbindingOfKithix\AddSoakCircle.lua"/>
+
+    <Script file="Raids\Worldcore\PhaseTimers.lua"/>
+    <Script file="Raids\Worldcore\AbilityData.lua"/>
+    <Script file="Raids\Worldcore\UnitFrameAuras.lua"/>
+    <Script file="Raids\Worldcore\AbilityAlertConfig.lua"/>
+    <Script file="Raids\Worldcore\ReadyAssignments.lua"/>
+    <Script file="Raids\Worldcore\OracleDevourSoul.lua"/>
+
+    <Script file="Raids\Gearhold\PhaseTimers.lua"/>
+    <Script file="Raids\Gearhold\AbilityData.lua"/>
+    <Script file="Raids\Gearhold\UnitFrameAuras.lua"/>
+    <Script file="Raids\Gearhold\AbilityAlertConfig.lua"/>
+    <Script file="Raids\Gearhold\ReadyAssignments.lua"/>
 
     <Script file="Misc\CombatTimer.lua"/>
     <Script file="Misc\HoTTracker.lua"/>

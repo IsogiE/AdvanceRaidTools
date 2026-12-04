@@ -57,7 +57,16 @@ local ENCOUNTER_VALUES = {
     [3420] = "The Venomous Abyss - Sszorak",
     [3421] = L["BossMods_VenomousAbyss"] .. " - " .. L["BossMods_TwinFangs"],
     [3429] = "The Venomous Abyss - The Coiled Alter",
-    [3492] = "The Venomous Abyss - Ula'tek"
+    [3492] = "The Venomous Abyss - Ula'tek",
+    [3540] = "The Worldcore - Azhemoth",
+    [3541] = "The Worldcore - Keth'rezar, Oblivion's Grasp",
+    [3542] = "The Worldcore - Forgewatcher Eccutus",
+    [3543] = "The Worldcore - Vixilath",
+    [3545] = "The Worldcore - Gemellus Prime",
+    [3544] = "The Worldcore - The Oracle",
+    [3546] = "The Worldcore - Echo of Archaedas",
+    [3547] = "The Worldcore - Xal'atath",
+    [3549] = "The Gearhold - Noctinaxx"
 }
 
 local ENCOUNTER_SORTING = {
@@ -77,7 +86,16 @@ local ENCOUNTER_SORTING = {
     3420,
     3421,
     3429,
-    3492
+    3492,
+    3540,
+    3541,
+    3542,
+    3543,
+    3545,
+    3544,
+    3546,
+    3547,
+    3549
 }
 
 local function clamp(value, minimum, maximum, fallback)

@@ -55,6 +55,7 @@ function BossMods:RegisterRaidTab(key, opts)
         labelKey = opts.labelKey or key,
         order = opts.order or 1000,
         hideFromInterface = opts.hideFromInterface,
+        showFromInterface = opts.showFromInterface,
         game = opts.game,
         settingsKey = opts.settingsKey
     })
@@ -137,6 +138,9 @@ function BossMods:GetTabs()
         if tab.game and tab.game ~= game then
             return false
         end
+        if tab.showFromInterface and interfaceVersion and interfaceVersion < tab.showFromInterface then
+            return false
+        end
         return not tab.hideFromInterface or not interfaceVersion
             or interfaceVersion < tab.hideFromInterface
     end)
@@ -216,6 +220,7 @@ BossMods:RegisterRaidTab("Voidspire", {
 BossMods:RegisterRaidTab("Dreamrift", {
     labelKey = "BossMods_Dreamrift",
     order = 40,
+    hideFromInterface = 120200,
     game = "retail"
 })
 
@@ -229,6 +234,21 @@ BossMods:RegisterRaidTab("VenomousAbyss", {
 BossMods:RegisterRaidTab("UnbindingOfKithix", {
     labelKey = "BossMods_Kithix",
     order = 60,
+    hideFromInterface = 120200,
+    game = "retail"
+})
+
+BossMods:RegisterRaidTab("Worldcore", {
+    labelKey = "BossMods_Worldcore",
+    order = 70,
+    showFromInterface = 120200,
+    game = "retail"
+})
+
+BossMods:RegisterRaidTab("Gearhold", {
+    labelKey = "BossMods_Gearhold",
+    order = 80,
+    showFromInterface = 120200,
     game = "retail"
 })
 
