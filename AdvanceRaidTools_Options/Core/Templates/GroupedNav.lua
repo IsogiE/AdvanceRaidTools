@@ -206,6 +206,18 @@ function T:GroupedNavList(parent, opts)
         local groups = {}
         local nodes = {}
 
+        for _, definition in ipairs(evalMaybeFn(opts.groups) or {}) do
+            local group = {
+                key = tostring(definition.key), label = definition.label,
+                order = definition.order or 100, items = {}
+            }
+            groups[definition.key] = group
+            nodes[#nodes + 1] = {
+                type = "group", key = group.key, label = group.label,
+                order = group.order, group = group
+            }
+        end
+
         for _, item in ipairs(getItems()) do
             if not safeCall("itemHidden", opts.itemHidden, item) then
                 local key = itemKey(item)

@@ -156,6 +156,22 @@ local function buildTabBody(parent, tabKey)
         emptyText = function() return isFiltered() and L["BossMods_NoMatchingFeatures"] or L["BossMods_NoFeatures"] end,
         collapsedState = getNavCollapsedState(tabKey),
         forceExpanded = isFiltered,
+        groups = function()
+            if tabKey ~= "Worldcore" or filter.status ~= "all" then return {} end
+            local groups = {}
+            for _, boss in ipairs(E.WorldcoreAbilityData or {}) do
+                local matches = true
+                for term in filter.query:lower():gmatch("%S+") do
+                    if not boss.bossName:lower():find(term, 1, true) then matches = false; break end
+                end
+                if matches then
+                    groups[#groups + 1] = {
+                        key = boss.bossKey, label = boss.bossName, order = boss.bossOrder
+                    }
+                end
+            end
+            return groups
+        end,
         itemKey = function(feature)
             return feature.key
         end,
