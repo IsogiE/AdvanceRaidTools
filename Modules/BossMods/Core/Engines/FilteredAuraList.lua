@@ -48,16 +48,17 @@ function Engines.FilteredAuraList(config)
         local background = bar:CreateTexture(nil, "BACKGROUND")
         background:SetAllPoints()
         background:SetColorTexture(0, 0, 0, 0.65)
-        local duration = bar:CreateFontString(nil, "OVERLAY")
+        local duration = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         duration:SetPoint("RIGHT", -3, 0)
-        local name = bar:CreateFontString(nil, "OVERLAY")
+        local name = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         name:SetPoint("LEFT", 4, 0)
         name:SetPoint("RIGHT", duration, "LEFT", -5, 0)
         name:SetJustifyH("LEFT")
         name:SetWordWrap(false)
-        local count = bar:CreateFontString(nil, "OVERLAY")
+        local count = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         count:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", -1, 1)
         button.artBar, button.artName, button.artDuration, button.artCount = bar, name, duration, count
+        applyButton(button, entry)
         if isPreview then
             icon:SetTexture(136182)
             bar:SetMinMaxValues(0, 10)
@@ -73,7 +74,6 @@ function Engines.FilteredAuraList(config)
             button:SetApplicationCount(count)
         end
         entry.buttons[#entry.buttons + 1] = button
-        applyButton(button, entry)
     end
 
     local function createEntry(index)
