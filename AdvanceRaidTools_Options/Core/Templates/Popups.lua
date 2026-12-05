@@ -499,6 +499,7 @@ local function layoutPopup(popup, opts)
             default = tostring(cfg.text or ""),
             lines = cfg.lines or MULTI_LINE_DEFAULT,
             autoSelect = cfg.autoSelect ~= false,
+            maxLetters = cfg.maxLetters or 500000,
             template = "Opaque",
             onEscape = function()
                 popup:_RequestCancel()
