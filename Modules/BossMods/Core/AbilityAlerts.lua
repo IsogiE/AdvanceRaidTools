@@ -2340,7 +2340,7 @@ function AbilityAlerts:ShowText(
         or tostring(math.max(0, math.ceil(remaining or 0)))
 
     local message = replaceVariables(
-        settings.message,
+        settings.message or "{spell} in {time}",
         ability,
         remaining,
         timeText
@@ -2468,6 +2468,11 @@ function AbilityAlerts:StartAssignmentTextAlert(
 
     if not state or type(state.message) ~= "string" then
         return
+    end
+
+    if not testMode and settings.removeCastTimeAdjustment ~= true then
+        duration = getSeconds(duration, 0)
+            + getSeconds(ability.castTimeAdjustment, 0)
     end
 
     local seconds = textEnabled

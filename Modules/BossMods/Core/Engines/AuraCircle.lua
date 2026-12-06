@@ -12,6 +12,7 @@ local applyFontIfChanged = Shared.ApplyFontIfChanged
 local CIRCLE_MASK = [[Interface\Masks\CircleMaskScalable]]
 local FALLBACK_FONT = [[Fonts\FRIZQT__.TTF]]
 local PREVIEW_DURATION = 5
+local BAR_STOP_CAST_EARLY = 1.25
 local PREVIEW_INTERVAL = 0.05
 
 local function clamp(value, minValue, maxValue, fallback)
@@ -783,6 +784,32 @@ function BossMods:RegisterAuraCircleFeature(definition)
             timer:Cancel()
         end
         self.pendingTimers = {}
+        self.pendingBars = {}
+        self.closeTimer = nil
+    end
+
+    function module:ScheduleWindowClose(duration)
+        duration = tonumber(duration)
+        if not duration or duration <= 0 then
+            return
+        end
+
+        self.pendingTimers = self.pendingTimers or {}
+        if self.closeTimer then
+            self.closeTimer:Cancel()
+            self.pendingTimers[self.closeTimer] = nil
+        end
+
+        local timer
+        timer = C_Timer.NewTimer(duration, function()
+            self.pendingTimers[timer] = nil
+            if self.closeTimer == timer then
+                self.closeTimer = nil
+            end
+            self:StopLiveWindow()
+        end)
+        self.closeTimer = timer
+        self.pendingTimers[timer] = GetTime() + duration
     end
 
     function module:StartLiveWindow(duration)
@@ -796,6 +823,9 @@ function BossMods:RegisterAuraCircleFeature(definition)
             display:StartTimed(duration)
         else
             display:SetLiveWindow(true)
+            if self.definition.closeAfterWindow then
+                self:ScheduleWindowClose(duration)
+            end
         end
     end
 
@@ -806,7 +836,7 @@ function BossMods:RegisterAuraCircleFeature(definition)
         end
     end
 
-    function module:ScheduleWindow(duration)
+    function module:ScheduleWindow(duration, barText)
         duration = tonumber(duration)
         if not self.encounterActive or not duration or duration < 0 then
             return
@@ -815,25 +845,58 @@ function BossMods:RegisterAuraCircleFeature(definition)
         local delay = duration + (self.definition.triggerOffset or 0)
         local target = GetTime() + delay
         self.pendingTimers = self.pendingTimers or {}
+        self.pendingBars = self.pendingBars or {}
 
         for timer, existingTarget in pairs(self.pendingTimers) do
-            if math.abs(existingTarget - target) < 2 then
+            if timer ~= self.closeTimer and math.abs(existingTarget - target) < 2 then
                 timer:Cancel()
                 self.pendingTimers[timer] = nil
+                self.pendingBars[timer] = nil
             end
         end
 
         local timer
         timer = C_Timer.NewTimer(delay, function()
             self.pendingTimers[timer] = nil
+            self.pendingBars[timer] = nil
             self:StartLiveWindow(self.definition.windowDuration or PREVIEW_DURATION)
         end)
         self.pendingTimers[timer] = target
+        if barText ~= nil then
+            self.pendingBars[timer] = {text = barText, deadline = GetTime() + duration}
+        end
     end
 
-    function module:OnBigWigsStartBar(key, _, duration)
+    function module:OnBigWigsStopBar(text)
+        if not self.definition.cancelOnBarStop or text == nil then
+            return
+        end
+
+        local now = GetTime()
+        for timer, pending in pairs(self.pendingBars or {}) do
+            if pending.text == text and now < pending.deadline - BAR_STOP_CAST_EARLY then
+                timer:Cancel()
+                self.pendingTimers[timer] = nil
+                self.pendingBars[timer] = nil
+            end
+        end
+    end
+
+    function module:OnBigWigsStartBar(key, text, duration)
         if self.encounterActive and key == self.definition.timerSpellID then
-            self:ScheduleWindow(duration)
+            self:ScheduleWindow(duration, text)
+        end
+    end
+
+    function module:OnChannelStart(_, unit)
+        if self.encounterActive and E:SafeString(unit) == self.definition.channelUnit then
+            self:EnsureDisplay():SetLiveWindow(true)
+        end
+    end
+
+    function module:OnChannelStop(_, unit)
+        if self.encounterActive and E:SafeString(unit) == self.definition.channelUnit then
+            self:StopLiveWindow()
         end
     end
 
@@ -863,6 +926,11 @@ function BossMods:RegisterAuraCircleFeature(definition)
         if self.definition.timerSpellID then
             callbacks.onStartBar = function(key, text, duration)
                 self:OnBigWigsStartBar(key, text, duration)
+            end
+            if self.definition.cancelOnBarStop then
+                callbacks.onStopBar = function(text)
+                    self:OnBigWigsStopBar(text)
+                end
             end
             callbacks.spellKeys = {self.definition.timerSpellID}
         end
@@ -894,7 +962,7 @@ function BossMods:RegisterAuraCircleFeature(definition)
 
         self.encounterActive = true
         self:CancelPendingTimers()
-        self:EnsureDisplay():SetLiveWindow(false)
+        self:EnsureDisplay():SetLiveWindow(self.definition.encounterWindow == true)
     end
 
     function module:OnEncounterEnd(_, encounterID)
@@ -912,12 +980,17 @@ function BossMods:RegisterAuraCircleFeature(definition)
         self.editMode = false
         self.previewMode = false
         self.pendingTimers = {}
+        self.pendingBars = {}
     end
 
     function module:OnEnable()
         self:EnsureDisplay():SetActive(true)
         self:RegisterEvent("ENCOUNTER_START", "OnEncounterStart")
         self:RegisterEvent("ENCOUNTER_END", "OnEncounterEnd")
+        if self.definition.channelUnit then
+            self:RegisterEvent("UNIT_SPELLCAST_CHANNEL_START", "OnChannelStart")
+            self:RegisterEvent("UNIT_SPELLCAST_CHANNEL_STOP", "OnChannelStop")
+        end
         self:RegisterMessage("ART_PROFILE_CHANGED", "Refresh")
         self:RegisterMessage("ART_MEDIA_UPDATED", "Refresh")
         self:HookBigWigs()

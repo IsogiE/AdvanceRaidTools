@@ -21,6 +21,16 @@ local BOSS_FEATURES = {
     { featureKey = "VenomousAbyssUlatek", bossKey = "Ulatek" }
 }
 
+for _, boss in ipairs(E.WorldcoreAbilityData or {}) do
+    if #(boss.abilities or {}) > 0 then
+        BOSS_FEATURES[#BOSS_FEATURES + 1] = {
+            featureKey = "Worldcore" .. boss.bossKey,
+            bossKey = boss.bossKey,
+            moduleName = "BossMods_WorldcoreAbilityAlerts"
+        }
+    end
+end
+
 local ROW_GAP = 6
 local HEADER_GAP = 10
 local OUTLINE_VALUES = {
@@ -87,6 +97,11 @@ local SOUND_CHANNEL_SORTING = {
 
 local function getBossData(bossKey)
     for _, boss in ipairs(E.VenomousAbyssAbilityData or {}) do
+        if boss.bossKey == bossKey then
+            return boss
+        end
+    end
+    for _, boss in ipairs(E.WorldcoreAbilityData or {}) do
         if boss.bossKey == bossKey then
             return boss
         end
@@ -1225,6 +1240,13 @@ local abilityPicker = track(T:Dropdown(rightPanel, {
         })
 
         y = full(y, testAlert)
+
+        if ability.description then
+            y = full(y, track(T:Description(rightPanel, {
+                text = ability.description,
+                sizeDelta = 0
+            })))
+        end
 
         if tonumber(ability.castTimeAdjustment)
             and tonumber(ability.castTimeAdjustment) > 0
@@ -2567,10 +2589,10 @@ end
 -- Register Ability Alerts for every Venomous Abyss boss
 -------------------------------------------------------------------------------
 
-local function createBossBuilder(bossKey)
+local function createBossBuilder(bossKey, moduleName)
     return function(rightPanel, assignmentMod, isDisabled, requestLayout)
         local abilityMod =
-            E:GetModule(MODULE_NAME, true)
+            E:GetModule(moduleName or MODULE_NAME, true)
 
         if not abilityMod then
             return {}
@@ -2688,5 +2710,5 @@ end
 
 for _, bossFeature in ipairs(BOSS_FEATURES) do
     BossMods.settingsBuilders[bossFeature.featureKey] =
-        createBossBuilder(bossFeature.bossKey)
+        createBossBuilder(bossFeature.bossKey, bossFeature.moduleName)
 end

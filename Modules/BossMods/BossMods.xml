@@ -75,6 +75,18 @@
     <Script file="Raids\Worldcore\AbilityAlertConfig.lua"/>
     <Script file="Raids\Worldcore\ReadyAssignments.lua"/>
     <Script file="Raids\Worldcore\OracleDevourSoul.lua"/>
+    <Script file="Raids\Worldcore\EccutusTargetingSignature.lua"/>
+    <Script file="Raids\Worldcore\EccutusEnergyBeam.lua"/>
+    <Script file="Raids\Worldcore\VixilathUnstableEnergy.lua"/>
+    <Script file="Raids\Worldcore\GemellusPsychicSear.lua"/>
+    <Script file="Raids\Worldcore\OracleLightsHammer.lua"/>
+    <Script file="Raids\Worldcore\ArchaedasDarkenedCosmos.lua"/>
+    <Script file="Raids\Worldcore\OracleBossTwoHealth.lua"/>
+    <Script file="Raids\Worldcore\OraclePhantasmalBurst.lua"/>
+    <Script file="Raids\Worldcore\KethrezarWrithingMadness.lua"/>
+    <Script file="Raids\Worldcore\KethrezarPhantasmalEchoes.lua"/>
+    <Script file="Raids\Worldcore\AzhemothCrystallineSling.lua"/>
+    <Script file="Raids\Worldcore\AzhemothRupturingSpikes.lua"/>
 
     <Script file="Raids\Gearhold\PhaseTimers.lua"/>
     <Script file="Raids\Gearhold\AbilityData.lua"/>
