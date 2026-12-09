@@ -916,10 +916,23 @@ L["BossMods_EccutusArrowsDesc"] = "Arrows hit 10s after Matrix Clears 4, 5 and 6
 L["BossMods_VixilathCannonDesc"] = "Uses #VixMoon/#VixStar for players and #VixOrderMoon/#VixOrderStar for Damage, Break or Shield, one line per cast."
 L["BossMods_GemellusProliferateDesc"] = "Uses #Gem2Big, #Gem1Big or #Gem0Big in note order, one per cast."
 L["BossMods_GemellusPsychicSear"] = "Psychic Sear circle"
+<<<<<<< Updated upstream
 L["BossMods_GemellusPsychicSearDesc"] = "Shows your Psychic Sear debuff as a circle while the boss channels."
 L["BossMods_VixilathUnstableEnergyDesc"] = "Shows your Unstable Energy debuff as a circle."
 L["BossMods_EccutusEnergyBeamDesc"] = "Shows your Energy Beam debuff and stacks as a circle while the boss channels."
 L["BossMods_EccutusTargetingSignatureDesc"] = "Shows your Targeting Signature debuff as a circle."
+=======
+L["BossMods_GemellusPsychicSearDesc"] = "Shows your non-dispellable boss debuffs lasting up to 6 seconds while boss1 is channeling during Gemellus Prime. Uses Blizzard's boss-aura flag, not an exact spell or caster match. Hides when the channel ends."
+L["BossMods_GemellusPushbackCountdown"] = "Pushback in %.1f"
+L["BossMods_GemellusGravityPulseDesc"] = "Shows Pushback in x during the last 5 seconds of the BigWigs Gravity Pulse timer (1318160). When the timer ends or is stopped, shows a 4-second bar with a marker at 1 second elapsed (3 seconds remaining)."
+L["BossMods_VixilathCannonCountdown"] = "%s Cannon: LOAD %s(%d) in %d"
+L["BossMods_VixilathCannonShoot"] = "Shoot %s Cannon %s"
+L["BossMods_VixilathCannonLeadTime"] = "Show before timer ends (seconds)"
+L["BossMods_VixilathCannonDesc"] = "In the main note, list loaders under #VixMoon and #VixStar and shooters under #VixShootMoon (or #VixShoot) and #VixShootStar. Use one line per cast, up to 7. Set each cast's action under #VixOrderMoon or #VixOrderStar: Damage = Titanshell(1), Break = Realmbreaker(2), Shield = Aegisguard(3). Loaders see a countdown; shooters see their action for 5 seconds after the Cannon Primed timer ends. Lists do not repeat."
+L["BossMods_VixilathUnstableEnergyDesc"] = "Shows your non-dispellable debuffs lasting up to 6 seconds for 6.5 seconds after the BigWigs Unstable Energy timer (1307616) finishes during Vixilath. Other matching debuffs may appear."
+L["BossMods_EccutusEnergyBeamDesc"] = "Shows a countdown and stacks for non-dispellable, non-crowd-control debuffs lasting up to 15 seconds while boss1 is channeling during Forgewatcher Eccutus. Hides when the channel ends. Intended for Energy Beam; other matching debuffs may appear."
+L["BossMods_EccutusTargetingSignatureDesc"] = "Shows a circle countdown for your Magic debuffs during Forgewatcher Eccutus. Intended for Targeting Signature; other Magic debuffs will also match."
+>>>>>>> Stashed changes
 L["BossMods_AbyssCustom"] = "Abyss Custom"
 L["BossMods_NoFeatures"] = "No modules in this tab"
 L["BossMods_PickFeature"] = "Pick a module"
