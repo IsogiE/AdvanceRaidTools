@@ -39,13 +39,18 @@ local function getCannonState(castNumber)
     local ctx = ready:BuildContext()
     for _, side in ipairs({"Moon", "Star"}) do
         local key = side:lower()
-        local player = getSectionLines(ctx, "vix" .. key)[castNumber]
+        local loader = getSectionLines(ctx, "vix" .. key)[castNumber]
+        local shooter = getSectionLines(ctx, "vixshoot" .. key)[castNumber]
         local order = getSectionLines(ctx, "vixorder" .. key)[castNumber]
         local action = order and CANNON_ACTIONS[ready:CleanToken(order):lower()]
-        if action and player and ready:FindPlayerInText(player, ctx) then
+        local textKey = action and (
+            (loader and ready:FindPlayerInText(loader, ctx) and "BossMods_VixilathCannonText")
+            or (shooter and ready:FindPlayerInText(shooter, ctx) and "BossMods_VixilathCannonShootText")
+        )
+        if textKey then
             return {
                 castNumber = castNumber,
-                message = L["BossMods_VixilathCannonText"]:format(side, action),
+                message = L[textKey]:format(side, action),
                 color = WHITE
             }
         end
