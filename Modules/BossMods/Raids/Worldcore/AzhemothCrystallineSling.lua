@@ -9,11 +9,12 @@ BossMods:RegisterAuraCircleFeature({
     tab = "Worldcore",
     bossKey = "Azhemoth", bossLabelKey = "BossMods_WC_Boss_Azhemoth", bossOrder = 10,
     encounterID = 3540, order = 10, defaultEnabled = true,
-    mode = "aura", maxDuration = 8, isBossOrRoleAura = false,
-    filter = "HARMFUL|!DISPELLABLE",
+    mode = "aura", isBossOrRoleAura = false,
+    filter = "HARMFUL",
     candidateFilters = {isFromPlayerOrPlayerPet = false},
-    timerSpellID = 130855,
-    windowDuration = 8.5, closeAfterWindow = true, cancelOnBarStop = true,
+    auraSpellIDs = {1308553},
+    timerSpellID = 1308551,
+    windowDuration = 9.5, closeAfterWindow = true, cancelOnBarStop = true,
     color = {1, 1, 0, 0.95},
     position = {point = "CENTER", x = 0, y = 0}
 })
