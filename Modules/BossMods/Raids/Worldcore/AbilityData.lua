@@ -142,7 +142,7 @@ E.WorldcoreAbilityData = {
                 defaultTextEnabled = false,
                 postHitStages = {
                     countDown = true,
-                    stages = {{duration = 7, text = L["BossMods_OracleTankSoak"]}}
+                    stages = {{duration = 7.8, text = L["BossMods_OracleTankSoak"]}}
                 },
                 order = 20
             }

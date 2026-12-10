@@ -368,7 +368,12 @@ function Engines.AuraCircle(config)
         local visual = createVisual(button)
         applyVisual(button, visual)
 
-        if button.SetDurationCooldown then
+        local fixedDuration = tonumber(definition().fixedDuration)
+        if fixedDuration then
+            if state.fixedStart then
+                visual.cooldown:SetCooldown(state.fixedStart, fixedDuration)
+            end
+        elseif button.SetDurationCooldown then
             button:SetDurationCooldown(visual.cooldown)
         end
 
@@ -589,6 +594,13 @@ function Engines.AuraCircle(config)
         state.liveWindow = value == true
         if state.liveWindow and state.active then
             ensureAuraContainer()
+        end
+        local fixedDuration = tonumber(definition().fixedDuration)
+        if state.liveWindow and fixedDuration then
+            state.fixedStart = GetTime()
+            for _, visual in pairs(state.auraVisuals) do
+                pcall(visual.cooldown.SetCooldown, visual.cooldown, state.fixedStart, fixedDuration)
+            end
         end
         applyVisibility()
     end
@@ -890,13 +902,22 @@ function BossMods:RegisterAuraCircleFeature(definition)
 
     function module:OnChannelStart(_, unit)
         if self.encounterActive and E:SafeString(unit) == self.definition.channelUnit then
+            if self.closeTimer then
+                self.closeTimer:Cancel()
+                self.pendingTimers[self.closeTimer] = nil
+                self.closeTimer = nil
+            end
             self:EnsureDisplay():SetLiveWindow(true)
         end
     end
 
     function module:OnChannelStop(_, unit)
         if self.encounterActive and E:SafeString(unit) == self.definition.channelUnit then
-            self:StopLiveWindow()
+            if self.definition.channelCloseDelay then
+                self:ScheduleWindowClose(self.definition.channelCloseDelay)
+            else
+                self:StopLiveWindow()
+            end
         end
     end
 

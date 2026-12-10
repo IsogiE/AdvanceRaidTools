@@ -12,7 +12,7 @@ BossMods:RegisterAuraCircleFeature({
     mode = "aura", maxDuration = 15, showStacks = true, isBossOrRoleAura = false,
     filter = "HARMFUL|!DISPELLABLE|!CROWD_CONTROL",
     candidateFilters = {isFromPlayerOrPlayerPet = false},
-    channelUnit = "boss1",
+    channelUnit = "boss1", channelCloseDelay = 15.5,
     color = {1, 0.45, 0.05, 0.95},
     position = {point = "CENTER", x = 90, y = 0}
 })
