@@ -13,7 +13,7 @@ BossMods:RegisterAuraCircleFeature({
     filter = "HARMFUL|!DISPELLABLE",
     candidateFilters = {isFromPlayerOrPlayerPet = false},
     timerSpellID = 1307616,
-    windowDuration = 6.5, closeAfterWindow = true, cancelOnBarStop = true,
+    windowDuration = 9, closeAfterWindow = true, cancelOnBarStop = true,
     color = {0.65, 0.2, 1, 0.95},
     position = {point = "CENTER", x = 0, y = 0}
 })
