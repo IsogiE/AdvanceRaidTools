@@ -895,7 +895,7 @@ function BossMods:RegisterAuraCircleFeature(definition)
     end
 
     function module:OnBigWigsStartBar(key, text, duration)
-        if self.encounterActive and key == self.definition.timerSpellID then
+        if self.encounterActive and (key == self.definition.timerSpellID or key == self.definition.altTimerSpellID) then
             self:ScheduleWindow(duration, text)
         end
     end
@@ -953,7 +953,7 @@ function BossMods:RegisterAuraCircleFeature(definition)
                     self:OnBigWigsStopBar(text)
                 end
             end
-            callbacks.spellKeys = {self.definition.timerSpellID}
+            callbacks.spellKeys = {self.definition.timerSpellID, self.definition.altTimerSpellID}
         end
         if self.definition.stageWindow then
             callbacks.onStage = function(moduleInfo, stage)
