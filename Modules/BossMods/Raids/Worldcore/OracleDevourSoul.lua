@@ -11,6 +11,9 @@ local OPENERS = {
     [15] = {
         {durations = {6, 12, 16, 24, 46}, track = 24},
         {durations = {20, 28, 40, 60}, track = 40}
+    },
+    [16] = {
+        {durations = {5, 8, 12, 18, 24, 36}, track = 12}
     }
 }
 local AURA = {
