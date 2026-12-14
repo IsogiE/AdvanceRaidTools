@@ -571,7 +571,7 @@ end
 function RaidGroups:UpdateNameListHeight()
     local frame = self._nameListFrame
     local leftCol = self._nameListLeftCol
-    local header = self._nameListHeader
+    local header = self._nameListAnchor
     if not (frame and leftCol and header) then
         return
     end
@@ -905,9 +905,6 @@ function RaidGroups:BuildEditor()
     local HEAD_H = 22
 
     local function setAvailableListShown(shown)
-        if RaidGroups._nameListHeader then
-            RaidGroups._nameListHeader:SetShown(not shown)
-        end
         if RaidGroups._nameListFrame then
             RaidGroups._nameListFrame:SetShown(shown)
         end
@@ -1173,12 +1170,6 @@ function RaidGroups:BuildEditor()
 
     f._raidChk, f._guildChk = raidChk, guildChk
 
-    -- shown while no list is picked
-    local listHeader = T:Label(leftCol, {
-        text = L["RG_PickSource"] or "Tick Raid or Guild to list players"
-    })
-    listHeader.frame:SetPoint("TOPLEFT", raidChk.frame, "BOTTOMLEFT", 0, -10)
-
     local listSF = T:ScrollFrame(leftCol, {
         chrome = false,
         autoWidth = true,
@@ -1193,7 +1184,7 @@ function RaidGroups:BuildEditor()
     listSF.scroll:HookScript("OnSizeChanged", listSF.ApplyAutoWidth)
     self._nameListFrame = listSF.frame
     self._nameListLeftCol = leftCol
-    self._nameListHeader = listHeader.frame
+    self._nameListAnchor = raidChk.frame
     self._nameListSF = listSF
     self._nameListFixedHeight = true
     self._nameListScrollbarShouldShow = false
