@@ -24,7 +24,6 @@ local function build(rightPanel, mod, isDisabled)
     end
 
     local y = full(0, track(T:Header(rightPanel, {text = L["BossMods_UlatekNameplateBuffs"]})))
-    y = full(y, track(T:Description(rightPanel, {text = L["BossMods_UlatekNameplateBuffsDesc"]})))
     y = full(y, track(T:Dropdown(rightPanel, {
         label = L["QoL_Strata"],
         values = {

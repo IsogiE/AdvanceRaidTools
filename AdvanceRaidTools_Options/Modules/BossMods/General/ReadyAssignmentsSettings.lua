@@ -116,10 +116,6 @@ local function buildReadyAssignmentsBody(rightPanel, mod, isDisabled, requestLay
     y = full(y, track(T:Header(rightPanel, {
         text = L["BossMods_AssignmentReminders"]
     })))
-    y = full(y, track(T:Description(rightPanel, {
-        text = L["BossMods_AssignmentRemindersDesc"],
-        sizeDelta = 1
-    })))
 
 local unlockCtrl
 

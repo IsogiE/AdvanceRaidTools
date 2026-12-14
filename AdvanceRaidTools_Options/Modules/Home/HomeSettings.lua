@@ -97,21 +97,13 @@ local function getFont(field)
 end
 
 -- General tab
+local moduleVisualsArgs
 local function generalGroup()
     return {
         type = "group",
         name = L["General"],
         order = 1,
-        args = {
-            intro = {
-                order = 1,
-                build = function(parent)
-                    return T:Description(parent, {
-                        text = L["GeneralDesc"],
-                        sizeDelta = 1
-                    })
-                end
-            },
+        args = T:MergeArgs({
 
             displayHeader = {
                 order = 10,
@@ -193,7 +185,7 @@ local function generalGroup()
                     })
                 end
             }
-        }
+        })
     }
 end
 
@@ -208,15 +200,6 @@ local function presetsArgs()
                 })
             end
         },
-        desc = {
-            order = 1,
-            build = function(parent)
-                return T:Description(parent, {
-                    text = L["PresetsDesc"],
-                    sizeDelta = 1
-                })
-            end
-        }
     }
     for i, key in ipairs(PRESET_ORDER) do
         local preset = Home().PRESETS[key]
@@ -399,7 +382,7 @@ local function fontArgs()
             width = W_THIRD,
             build = function(parent)
                 return T:Dropdown(parent, {
-                    label = (L["Font"] .. " Family"),
+                    label = L["Font"],
                     tooltip = {
                         title = (L["Font"] .. " Family"),
                         desc = L["AddonFontDesc"]
@@ -416,7 +399,7 @@ local function fontArgs()
             width = W_THIRD,
             build = function(parent)
                 return T:Slider(parent, {
-                    label = (L["Font"] .. " " .. L["Size"]),
+                    label = L["Home_TextSize"],
                     tooltip = {
                         title = (L["Font"] .. " " .. L["Size"]),
                         desc = L["FontSizeDesc"]
@@ -450,7 +433,7 @@ local function fontArgs()
     }
 end
 
-local function moduleVisualsArgs()
+function moduleVisualsArgs()
     return {
         moduleVisualsHeader = {
             order = 40,
@@ -466,7 +449,7 @@ local function moduleVisualsArgs()
             width = W_HALF,
             build = function(parent)
                 return T:Dropdown(parent, {
-                    label = (L["Font"] .. " Family"),
+                    label = L["Font"],
                     tooltip = {
                         title = (L["Font"] .. " Family"),
                         desc = L["ModuleFontDesc"]
@@ -534,10 +517,48 @@ local function resetArgs()
     }
 end
 
+-- Bar & Text Settings: how ART's displays look. Opened from its title bar button.
+local function buildLookPanel()
+    return {
+        type = "group",
+        name = L["Home_Look"] or "Bar & Text Settings",
+        _artTitleButton = true,
+        args = {
+            look = {
+                order = 1,
+                width = "full",
+                build = function(parent)
+                    return E:BuildBossModsSettingsWidget(parent, "DefaultAlertAppearance", "home:look")
+                end
+            }
+        }
+    }
+end
+
+-- Anchors: every shared display's position in one table. Opened from its
+-- title bar button.
+local function buildMovePanel()
+    return {
+        type = "group",
+        name = L["Home_Move"],
+        _artTitleButton = true,
+        args = {
+            anchors = {
+                order = 1,
+                width = "full",
+                build = function(parent)
+                    return E:BuildBossModsSettingsWidget(parent, "DisplayTemplates", "home:move")
+                end
+            }
+        }
+    }
+end
+
+-- Window: how the options window itself looks.
 local function appearanceGroup()
     return {
         type = "group",
-        name = L["Appearance"],
+        name = L["Home_Theme"] or "Theme",
         order = 2,
         args = T:MergeArgs({
             -- Presets render as an inline sub-group
@@ -548,7 +569,7 @@ local function appearanceGroup()
                 name = "",
                 args = presetsArgs()
             }
-        }, colorsArgs(), opacityArgs(), fontArgs(), moduleVisualsArgs(), resetArgs())
+        }, colorsArgs(), opacityArgs(), fontArgs(), resetArgs())
     }
 end
 
@@ -566,5 +587,13 @@ local function buildHomePanel()
 end
 
 E:RegisterOptions("Home", 1, buildHomePanel, {
+    core = true
+})
+
+E:RegisterOptions("Look", 2, buildLookPanel, {
+    core = true
+})
+
+E:RegisterOptions("Move", 3, buildMovePanel, {
     core = true
 })

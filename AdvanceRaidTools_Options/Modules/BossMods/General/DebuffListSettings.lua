@@ -16,7 +16,6 @@ local function createBuilder(opts)
         end
         local function refresh() mod:CallIfEnabled("Refresh"); tracker.refresh() end
         full(track(T:Header(parent, {text = L[opts.labelKey]})))
-        full(track(T:Description(parent, {text = L[opts.descKey]})))
         local unlock
         y, unlock = T:UnlockController(parent, y, width, {
             tracker = tracker, isDisabled = disabled,

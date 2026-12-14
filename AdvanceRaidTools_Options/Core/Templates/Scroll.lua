@@ -772,6 +772,7 @@ function T:LabelAlignedButton(parent, opts)
         frame = container,
         height = totalH,
         button = btn,
+        _parts = {kind = "labelbutton", body = btn.frame, bodyH = btnH, labelH = labelH, classicH = totalH, natural = btn.GetNaturalWidth, fixedW = opts.buttonWidth},
         SetLabel = btn.SetLabel,
         SetDisabled = btn.SetDisabled,
         SetOnClick = btn.SetOnClick,

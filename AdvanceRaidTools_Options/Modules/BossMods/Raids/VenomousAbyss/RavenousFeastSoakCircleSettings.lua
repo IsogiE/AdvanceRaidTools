@@ -128,10 +128,6 @@ local function buildRavenousFeastSoakCircleBody(rightPanel, mod, isDisabled)
     y = full(y, track(T:Header(rightPanel, {
         text = L["BossMods_RavenousFeastSoakCircle"]
     })))
-    y = full(y, track(T:Description(rightPanel, {
-        text = L["BossMods_RavenousFeastSoakCircleDesc"],
-        sizeDelta = 1
-    })))
 
     y = full(y, T:PreviewToggle(rightPanel, {
         module = mod,

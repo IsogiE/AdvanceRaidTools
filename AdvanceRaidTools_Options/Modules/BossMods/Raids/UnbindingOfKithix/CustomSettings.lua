@@ -9,9 +9,6 @@ BossMods:RegisterBossSettingsBuilder("KithixOrbPickup", function(parent, mod, is
     mod:EnsureDisplay()
     local tracker = T:MakeTracker()
     local y = T:PlaceFull(parent, tracker.track(T:Header(parent, {text = L["BossMods_PickUpOrb"]})), 0, width) + 10
-    y = y + T:PlaceFull(parent, tracker.track(T:Description(parent, {
-        text = L["BossMods_KithixOrbPickupDesc"]
-    })), y, width) + 10
     local unlock
     y, unlock = T:UnlockController(parent, y, width, {
         tracker = tracker, isDisabled = isDisabled,

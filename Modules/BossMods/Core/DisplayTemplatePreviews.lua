@@ -39,7 +39,7 @@ local function layoutHandles(handles, getPosition, isIndependent)
     local sharedHandles = {}
     for _, handle in ipairs(handles) do
         local frame = handle.frame
-        local category = handle.category
+        local category = handle.entry and Displays:GetCategory(handle.entry) or handle.category
         local settings = Displays:GetSettings(category)
         local pos = getPosition(handle)
         local shared = handle.entry and Displays:GetSharedEntry(handle.entry)
@@ -200,7 +200,7 @@ function Displays:SetModulePreview(mod, enabled, bossKey)
                     local handle = mod:CreateAnchorPreview(kind)
                     if handle then
                         handle.entry = entry
-                        handle.category = entry.definition.category
+                        handle.category = self:GetCategory(entry)
                         record.handles[#record.handles + 1] = handle
                     end
                 end

@@ -9,9 +9,6 @@ BossMods:RegisterBossSettingsBuilder("OracleBossTwoHealth", function(parent, mod
     mod:EnsureDisplay()
     local tracker = T:MakeTracker()
     local y = T:PlaceFull(parent, tracker.track(T:Header(parent, {text = L["BossMods_OracleBossTwoHealth"]})), 0, width) + 10
-    y = y + T:PlaceFull(parent, tracker.track(T:Description(parent, {
-        text = L["BossMods_OracleBossTwoHealthDesc"]
-    })), y, width) + 10
     local unlock
     y = y + T:PlaceFull(parent, tracker.track(T:Slider(parent, {
         label = L["Width"], min = 180, max = 600, step = 10,

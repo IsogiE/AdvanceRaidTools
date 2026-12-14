@@ -466,6 +466,7 @@ function T:Dropdown(parent, opts)
         frame = container,
         height = containerH,
         button = btn,
+        _parts = {kind = "dropdown", label = labelFS, body = btn, bodyH = buttonH, labelH = labelH, classicH = containerH},
         SetLabel = function(t)
             if labelFS then
                 labelFS:SetText(t or "")

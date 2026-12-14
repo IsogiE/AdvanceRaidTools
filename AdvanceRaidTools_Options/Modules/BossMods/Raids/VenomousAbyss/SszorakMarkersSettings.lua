@@ -112,10 +112,6 @@ local function buildSszorakMarkersBody(rightPanel, mod, isDisabled)
     y = full(y, track(T:Header(rightPanel, {
         text = L["BossMods_SszorakMarkers"]
     })))
-    y = full(y, track(T:Description(rightPanel, {
-        text = L["BossMods_SszorakMarkersDesc"],
-        sizeDelta = 1
-    })))
 
     local unlockY, unlockController = T:UnlockController(rightPanel, y, width, {
         tracker = tracker,

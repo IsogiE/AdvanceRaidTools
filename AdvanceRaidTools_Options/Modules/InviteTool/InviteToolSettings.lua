@@ -48,16 +48,6 @@ local function buildPanel()
         type = "group",
         name = L["InviteTool"],
         args = {
-            description = {
-                order = 1,
-                width = "full",
-                build = function(parent)
-                    return T:Description(parent, {
-                        text = L["InviteTool_Desc"],
-                        sizeDelta = 1
-                    })
-                end
-            },
 
             guildHeader = {
                 order = 10,
@@ -160,15 +150,6 @@ local function buildPanel()
                             title = L["InviteTool_Keywords"],
                             desc = L["InviteTool_KeywordsDesc"]
                         }
-                    })
-                end
-            },
-            keywordNote = {
-                order = 23,
-                width = "full",
-                build = function(parent)
-                    return T:Description(parent, {
-                        text = L["InviteTool_KeywordMatchDesc"]
                     })
                 end
             },
@@ -308,15 +289,6 @@ local function buildPanel()
                     })
                 end
             },
-            promoteNote = {
-                order = 44,
-                width = "full",
-                build = function(parent)
-                    return T:Description(parent, {
-                        text = L["InviteTool_AutoPromoteNote"]
-                    })
-                end
-            }
         }
     }
 end

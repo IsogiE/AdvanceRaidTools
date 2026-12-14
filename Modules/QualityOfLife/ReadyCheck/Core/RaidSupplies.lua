@@ -7,13 +7,27 @@ E:SetModuleParent("QoL_RaidSupplies", "QualityOfLife")
 
 local PREFIX = "ART_SUPPLIES"
 local UNKNOWN, NOT_APPLICABLE, PERMANENT, NO_WEAPON = -1, -2, -3, -4
-local ITEMS = {healthstones = {5512, 224464}, potions = {271884, 271883}, runes = {259085}}
+local ITEMS = {
+    healthstones = {5512, 224464},
+    -- Transcendent (12.2), Concentrated, Silvermoon and Fleeting Silvermoon Health Potion,
+    -- Refreshing Serum, Amani Extract.
+    potions = {
+        288946, 288945, 271884, 271883, 241304, 241305, 245918, 245919,
+        241306, 241307, 241298, 241299
+    },
+    -- Tidesworn and Void-Touched Augment Rune.
+    runes = {274797, 259085}
+}
+-- Radiant Augment Rune (12.2) is not used up, so one is as good as a full stack.
+local REUSABLE_RUNES = {289753}
+local REUSABLE_COUNT = 100
 if E.Forever and E.Forever.RaidSupplies then
     ITEMS = {
         healthstones = E.ReadyCheckData.HEALTHSTONE_ITEMS,
         potions = E.Forever.RaidSupplies.potions,
         runes = {}
     }
+    REUSABLE_RUNES = {}
 end
 local FIELDS = {"itemLevel", "healthstones", "potions", "runes", "mainHand", "offHand"}
 Mod.reports = {}
@@ -34,6 +48,15 @@ local function countItems(items, charges)
         local count = number(C_Item.GetItemCount(itemID, false, charges, false, false))
         if not count then return UNKNOWN end
         total = total + count
+    end
+    return total
+end
+
+local function countRunes()
+    local total = countItems(ITEMS.runes, false)
+    local reusable = countItems(REUSABLE_RUNES, false)
+    if total ~= UNKNOWN and reusable ~= UNKNOWN and reusable > 0 then
+        return math.max(total, REUSABLE_COUNT)
     end
     return total
 end
@@ -61,7 +84,7 @@ function Mod:Collect()
     return {
         equipped and math.floor(equipped * 10 + 0.5) or UNKNOWN,
         countItems(ITEMS.healthstones, true), countItems(ITEMS.potions, false),
-        countItems(ITEMS.runes, false), weaponSeconds(16), weaponSeconds(17)
+        countRunes(), weaponSeconds(16), weaponSeconds(17)
     }
 end
 

@@ -195,10 +195,6 @@ local function buildBressBody(rightPanel, mod, isDisabled)
     y = full(y, track(T:Header(rightPanel, {
         text = L["BossMods_Bress"]
     })))
-    y = full(y, track(T:Description(rightPanel, {
-        text = L["BossMods_BressDesc"],
-        sizeDelta = 1
-    })))
 
     local unlockY, unlockCtrl = T:UnlockController(rightPanel, y, widthPx, {
         tracker = tracker,

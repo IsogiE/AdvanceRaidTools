@@ -46,10 +46,6 @@ local function buildUlatekWrongTargetBody(rightPanel, mod, isDisabled)
     y = full(y, track(T:Header(rightPanel, {
         text = L["BossMods_UlatekWrongTarget"]
     })))
-    y = full(y, track(T:Description(rightPanel, {
-        text = L["BossMods_UlatekWrongTargetDesc"],
-        sizeDelta = 1
-    })))
 
     local unlockY, unlockController = T:UnlockController(rightPanel, y, width, {
         tracker = tracker,

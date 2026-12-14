@@ -64,9 +64,6 @@ local function build(rightPanel, mod, isDisabled)
     y = full(y, track(T:Header(rightPanel, {
         text = L["BossMods_UlatekStageTwoAssignment"]
     })))
-    y = full(y, track(T:Description(rightPanel, {
-        text = L["BossMods_UlatekStageTwoAssignmentDesc"], sizeDelta = 1
-    })))
 
     local unlockY
     unlockY, unlockController = T:UnlockController(rightPanel, y, width, {

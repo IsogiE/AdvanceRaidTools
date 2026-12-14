@@ -135,12 +135,6 @@ local function buildHoTTrackerBody(rightPanel, mod, isDisabled)
     }))
     y = full(rightPanel, y, widthPx, header)
 
-    local desc = track(T:Description(rightPanel, {
-        text = L["BossMods_HoTTrackerDesc"],
-        sizeDelta = 1
-    }))
-    y = full(rightPanel, y, widthPx, desc)
-
     local unlockY, unlockCtrl = T:UnlockController(rightPanel, y, widthPx, {
         tracker = tracker,
         isDisabled = isDisabled,

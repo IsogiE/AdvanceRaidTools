@@ -20,8 +20,12 @@ Core\Templates\Layout.lua
 Core\Templates\Sections.lua
 Core\Templates\Popups.lua
 Core\Templates\CheckerPanel.lua
+Core\Templates\Rows.lua
+Core\Templates\SettingsTable.lua
+Core\OptionsLookFilter.lua
 Core\OptionsUI.lua
 Core\OptionsCore.lua
+Core\OptionsLayout.lua
 
 Modules\Home\HomeSettings.lua
 

@@ -96,6 +96,36 @@ function Displays:GetEntry(mod, key)
     return entry
 end
 
+-- The anchor a display follows: the one it was moved to, else the one it
+-- ships with.
+function Displays:GetCategory(entry)
+    local def, mod = entry.definition, entry.mod
+    local chosen
+    if def.getCategory then
+        chosen = def.getCategory(mod)
+    elseif mod and mod.db and mod.db.displayAnchors then
+        chosen = mod.db.displayAnchors[def.key]
+    end
+    if chosen and self.templates[chosen] then return chosen end
+    return def.category
+end
+
+-- Puts a display on an anchor and makes it follow that anchor.
+function Displays:SetCategory(entry, category)
+    if not self.templates[category] then return end
+    local def, mod = entry.definition, entry.mod
+    local previous = self:GetCategory(entry)
+    local stored = category ~= def.category and category or nil
+    if def.setCategory then
+        def.setCategory(mod, stored)
+    elseif mod and mod.db then
+        mod.db.displayAnchors = mod.db.displayAnchors or {}
+        mod.db.displayAnchors[def.key] = stored
+    end
+    self:SetIndependent(entry, false)
+    if previous ~= category then self:Layout(previous) end
+end
+
 function Displays:GetModuleEntries(mod)
     local entries = {}
     for key, definition in pairs(self.definitions[mod.moduleName] or {}) do
@@ -112,6 +142,14 @@ function Displays:GetIndividualPosition(entry)
     local def = entry.definition
     return copyPosition(def.getPosition and def.getPosition(entry.mod)
         or pathValue(entry.mod.db, def.path) or def.defaultPosition)
+end
+
+-- the saved table behind a display's own position, when it has one
+function Displays:GetStoredPosition(entry)
+    local def = entry.definition
+    if def.getPosition or not (entry.mod and entry.mod.db) then return nil end
+    local stored = pathValue(entry.mod.db, def.path)
+    return type(stored) == "table" and stored or nil
 end
 
 function Displays:IsIndependent(entry)
@@ -135,7 +173,7 @@ function Displays:SetIndependent(entry, independent)
         entry.mod.db.displayOverrides[def.key] = independent == true
     end
     if not independent and self.movers[entry.id] then self.movers[entry.id]:Hide() end
-    self:Layout(def.category)
+    self:Layout(self:GetCategory(entry))
     self:RefreshMovers()
     E:SendMessage("ART_DISPLAY_POSITION_CHANGED")
 end
@@ -144,14 +182,15 @@ function Displays:GetPosition(entry)
     if self:IsIndependent(entry) then return self:GetIndividualPosition(entry) end
     local shared = self:GetSharedEntry(entry)
     if shared then return self:GetPosition(shared) end
-    local pos = copyPosition(self:GetSettings(entry.definition.category))
+    local pos = copyPosition(self:GetSettings(self:GetCategory(entry)))
     pos.relPoint = "CENTER"
     return pos
 end
 
 function Displays:GetSharedEntry(entry)
     local key = entry.definition.sharedAnchor
-    if key and not self:IsIndependent(entry) then
+    -- a display moved to another anchor no longer rides on its neighbour
+    if key and self:GetCategory(entry) == entry.definition.category and not self:IsIndependent(entry) then
         return self:GetEntry(entry.mod, key)
     end
 end
@@ -163,7 +202,7 @@ function Displays:Forget(mod, key)
     self.entries[id] = nil
     if self.definitions[mod.moduleName] then self.definitions[mod.moduleName][key] = nil end
     if self.movers[id] then self.movers[id]:Hide() end
-    if entry then self:Layout(entry.definition.category) end
+    if entry then self:Layout(self:GetCategory(entry)) end
 end
 
 function Displays:SetPosition(entry, position)
@@ -216,6 +255,8 @@ function Displays:ResetPositions()
                     mod.db.displayOverrides = mod.db.displayOverrides or {}
                     mod.db.displayOverrides[key] = false
                 end
+                if def.setCategory then def.setCategory(mod, nil)
+                elseif mod.db.displayAnchors then mod.db.displayAnchors[key] = nil end
             end
         end
     end
@@ -235,8 +276,9 @@ function Displays:Place(mod, key, frame)
     if not frame.artDisplayHooks then
         local function changed()
             local current = frame.artDisplayEntry
-            if current and self.templates[current.definition.category].stack then
-                self:Layout(current.definition.category, true)
+            local category = current and self:GetCategory(current)
+            if category and self.templates[category].stack then
+                self:Layout(category, true)
             end
         end
         frame:HookScript("OnShow", changed)
@@ -244,7 +286,7 @@ function Displays:Place(mod, key, frame)
         frame:HookScript("OnSizeChanged", changed)
         frame.artDisplayHooks = true
     end
-    self:Layout(entry.definition.category)
+    self:Layout(self:GetCategory(entry))
 end
 
 function Displays:BeginUpdate()
@@ -273,7 +315,7 @@ function Displays:Layout(category, visibleOnly)
     local entries = {}
     local sharedShown = {}
     for _, entry in pairs(self.entries) do
-        if entry.frame and entry.mod.db and entry.definition.category == category and entry.frame:IsShown() then
+        if entry.frame and entry.mod.db and self:GetCategory(entry) == category and entry.frame:IsShown() then
             local shared = self:GetSharedEntry(entry)
             local visited = {}
             while shared and not visited[shared.id] do
@@ -284,7 +326,7 @@ function Displays:Layout(category, visibleOnly)
         end
     end
     for _, entry in pairs(self.entries) do
-        if entry.frame and entry.mod.db and entry.definition.category == category
+        if entry.frame and entry.mod.db and self:GetCategory(entry) == category
             and (not visibleOnly or entry.frame:IsShown() or sharedShown[entry.id]) then
             entries[#entries + 1] = entry
         end

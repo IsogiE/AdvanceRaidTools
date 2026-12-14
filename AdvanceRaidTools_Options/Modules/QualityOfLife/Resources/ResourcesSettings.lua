@@ -62,15 +62,6 @@ local function buildResourcesTab(mod, isDisabled)
     end
 
     local args = {
-        desc = {
-            order = 10,
-            build = function(parent)
-                return T:Description(parent, {
-                    text = L["QoL_ResourcesLongDesc"],
-                    sizeDelta = 0
-                })
-            end
-        },
 
         rolesHeader = {
             order = 20,
@@ -81,15 +72,6 @@ local function buildResourcesTab(mod, isDisabled)
             end
         },
 
-        rolesDesc = {
-            order = 21,
-            build = function(parent)
-                return T:Description(parent, {
-                    text = L["QoL_ActiveForRolesDesc"],
-                    sizeDelta = 0
-                })
-            end
-        }
     }
 
     for i, role in ipairs(ROLE_ORDER) do
@@ -563,6 +545,7 @@ local function buildResourcesTab(mod, isDisabled)
         build = function(parent)
             return T:Description(parent, {
                 text = L["QoL_ResourcesEditModeHint"],
+                keep = true,
                 sizeDelta = 0
             })
         end

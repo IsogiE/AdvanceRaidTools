@@ -35,11 +35,6 @@ local function buildBreakTimerBody(rightPanel, mod, isDisabled)
     y = full(y, track(T:Header(rightPanel, {
         text = L["BossMods_BreakTimer"]
     })))
-    y = full(y, track(T:Description(rightPanel, {
-        text = L["BossMods_BreakTimerDesc"] or
-            "Show a popup with a random meme image and a countdown when BigWigs starts a break.",
-        sizeDelta = 1
-    })))
 
     local unlockY, unlockCtrl = T:UnlockController(rightPanel, y, widthPx, {
         tracker = tracker,

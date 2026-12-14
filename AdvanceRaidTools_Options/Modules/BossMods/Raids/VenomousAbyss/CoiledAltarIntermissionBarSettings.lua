@@ -100,9 +100,6 @@ local function build(rightPanel, mod, isDisabled)
     y = full(y, track(T:Header(rightPanel, {
         text = L["BossMods_CoiledAltarIntermissionBar"]
     })))
-    y = full(y, track(T:Description(rightPanel, {
-        text = L["BossMods_CoiledAltarIntermissionBarDesc"], sizeDelta = 1
-    })))
 
     local unlockY
     unlockY, unlockController = T:UnlockController(rightPanel, y, width, {
@@ -156,9 +153,6 @@ local function build(rightPanel, mod, isDisabled)
     y = fontSection(y, "Marker text", mod.db.markerFont)
 
     y = full(y, track(T:Header(rightPanel, {text = "Markers"})))
-    y = full(y, track(T:Description(rightPanel, {
-        text = "Times are measured from the start of the 34-second intermission cast. Marker text can be changed freely."
-    })))
     for index = 1, 7 do
         local marker = mod.db.markers[index]
         y = full(y, track(T:Header(rightPanel, {text = "Marker " .. index})))

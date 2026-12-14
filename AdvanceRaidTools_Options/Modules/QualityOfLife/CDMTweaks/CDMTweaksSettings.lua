@@ -19,15 +19,6 @@ local function buildCDMTweaksTab(mod, isDisabled)
     end
 
     local args = {
-        intro = {
-            order = 10,
-            build = function(parent)
-                return T:Description(parent, {
-                    text = L["QoL_CDMTweaksLongDesc"],
-                    sizeDelta = 0
-                })
-            end
-        },
 
         -- Centering section
         centerHeader = {
@@ -35,15 +26,6 @@ local function buildCDMTweaksTab(mod, isDisabled)
             build = function(parent)
                 return T:Header(parent, {
                     text = L["QoL_CDMCenter"]
-                })
-            end
-        },
-        centerDesc = {
-            order = 21,
-            build = function(parent)
-                return T:Description(parent, {
-                    text = L["QoL_CDMCenterDesc"],
-                    sizeDelta = 0
                 })
             end
         },
@@ -133,15 +115,6 @@ local function buildCDMTweaksTab(mod, isDisabled)
                 })
             end
         },
-        auraDesc = {
-            order = 31,
-            build = function(parent)
-                return T:Description(parent, {
-                    text = L["QoL_CDMAuraOverrideDesc"],
-                    sizeDelta = 0
-                })
-            end
-        },
         auraOverride = {
             order = 32,
             width = "full",
@@ -166,15 +139,6 @@ local function buildCDMTweaksTab(mod, isDisabled)
             build = function(parent)
                 return T:Header(parent, {
                     text = L["QoL_CDMStackFont"]
-                })
-            end
-        },
-        stackDesc = {
-            order = 41,
-            build = function(parent)
-                return T:Description(parent, {
-                    text = L["QoL_CDMStackFontDesc"],
-                    sizeDelta = 0
                 })
             end
         },
@@ -204,7 +168,7 @@ local function buildCDMTweaksTab(mod, isDisabled)
         end
 
         args["stackEnable_" .. key] = {
-            order = 42 + (i - 1),
+            order = 42 + (i - 1) * 3,
             width = "1/3",
             build = function(parent)
                 return T:Checkbox(parent, {
@@ -223,7 +187,7 @@ local function buildCDMTweaksTab(mod, isDisabled)
         }
 
         args["stackSize_" .. key] = {
-            order = 50 + (i - 1),
+            order = 43 + (i - 1) * 3,
             width = "1/3",
             build = function(parent)
                 return T:Slider(parent, {
@@ -245,7 +209,7 @@ local function buildCDMTweaksTab(mod, isDisabled)
         }
 
         args["stackColor_" .. key] = {
-            order = 60 + (i - 1),
+            order = 44 + (i - 1) * 3,
             width = "1/3",
             build = function(parent)
                 local c = viewerCfg(key).color

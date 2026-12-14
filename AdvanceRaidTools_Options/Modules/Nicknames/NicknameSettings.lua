@@ -38,15 +38,6 @@ local function buildNicknamesPanel()
                 })
             end
         },
-        desc = {
-            order = 2,
-            build = function(parent)
-                return T:Description(parent, {
-                    text = L["AddonIntegration"],
-                    sizeDelta = 1
-                })
-            end
-        }
     }
 
     for _, entry in ipairs(mod.integrationDisplay) do
@@ -93,15 +84,6 @@ local function buildNicknamesPanel()
         name = L["Nicknames"],
         childGroups = "tab",
         args = {
-            intro = {
-                order = 1,
-                build = function(parent)
-                    return T:Description(parent, {
-                        text = L["NickDesc"],
-                        sizeDelta = 1
-                    })
-                end
-            },
 
             general = {
                 type = "group",

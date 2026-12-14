@@ -78,6 +78,9 @@ local SOUND_CHANNEL_SORTING = {
 -- Data
 -------------------------------------------------------------------------------
 
+-- the ability row that is open on each boss page (this session only)
+local openAbility = {}
+
 local function getBossData(bossKey)
     for _, source in ipairs({
         E.VoidspireAbilityData,
@@ -608,13 +611,6 @@ end
         text = "Ability Alerts"
     })))
 
-    y = full(y, track(T:Description(rightPanel, {
-        text =
-            "Create configurable alerts based on BigWigs boss timers. "
-            .. "Seconds before controls the countdown length. "
-            .. "Delay by moves the entire alert later.",
-        sizeDelta = 1
-    })))
     local abilityValues = {}
     local abilitySorting = {}
 
@@ -654,50 +650,15 @@ end
     local firstAbility = bossData.abilities
         and bossData.abilities[1]
 
-    abilityMod.db.selectedAbilitySpellIDs =
-        abilityMod.db.selectedAbilitySpellIDs or {}
+    -- the row that is open in the overview (not saved: the page opens on
+    -- the overview every time)
+    local selectedSpellID = openAbility[bossKey]
 
-    local selectedSpellID =
-        tonumber(
-            abilityMod.db.selectedAbilitySpellIDs[bossKey]
-        )
-
-    if not selectedSpellID
-        or not abilityValues[selectedSpellID]
-    then
-        selectedSpellID =
-            firstAbility and tonumber(firstAbility.spellID)
-
-        abilityMod.db.selectedAbilitySpellIDs[bossKey] =
-            selectedSpellID
+    if selectedSpellID and not abilityValues[selectedSpellID] then
+        selectedSpellID = nil
+        openAbility[bossKey] = nil
     end
 
-local abilityPicker = track(T:Dropdown(rightPanel, {
-    label = "Select ability",
-    values = abilityValues,
-    sorting = abilitySorting,
-
-    get = function()
-        return tonumber(
-            abilityMod.db.selectedAbilitySpellIDs[bossKey]
-        ) or selectedSpellID
-    end,
-
-    onChange = function(value)
-        abilityMod.db.selectedAbilitySpellIDs[bossKey] =
-            tonumber(value)
-
-        if rebuildCurrentPage then
-            C_Timer.After(0, rebuildCurrentPage)
-        end
-    end,
-
-    disabled = isDisabled
-}))
-
-    y = full(y, abilityPicker)
-
-    y = section(y, "Position")
 
     y = full(y, T:PreviewToggle(rightPanel, {
         module = abilityMod,
@@ -719,13 +680,132 @@ local abilityPicker = track(T:Dropdown(rightPanel, {
         end
     end
 
+    -- every ability of the boss at once: what it shows and in which colour.
+    -- Clicking a row opens that ability's own settings right under it.
+    local overviewRows = {}
+    local overviewCells = {}
+    local function inOverview(columnKey)
+        local cells = overviewCells[selectedSpellID]
+        return cells and cells[columnKey] ~= nil
+    end
+
+    for _, rowSpellID in ipairs(abilitySorting) do
+        local ability
+
+        for _, candidate in ipairs(bossData.abilities or {}) do
+            if tonumber(candidate.spellID) == rowSpellID then
+                ability = candidate
+                break
+            end
+        end
+
+        local settings = ability
+            and ensureAbilitySettings(abilityMod, ability.spellID)
+
+        if settings then
+            local function pending() return false end
+            local function firstView() end
+            local hasBar, hasText, hasAudio = true, true, true
+            local cells = {}
+
+            if hasBar then
+                cells.bar = {
+                    get = function() return settings.bar.enabled and true or false end,
+                    set = function(value) settings.bar.enabled = value and true or false end
+                }
+                cells.color = {
+                    get = function()
+                        local c = settings.bar.fillColor or {}
+                        return c[1] or c.r or 1, c[2] or c.g or 0, c[3] or c.b or 0, c[4] or c.a or 1
+                    end,
+                    set = function(r, g, b, a) settings.bar.fillColor = {r, g, b, a} end
+                }
+            end
+
+            if hasText then
+                cells.text = {
+                    get = function()
+                        if pending() then return false end
+                        return settings.text.enabled and true or false
+                    end,
+                    set = function(value)
+                        firstView()
+                        settings.text.enabled = value and true or false
+                    end
+                }
+            end
+
+            if hasAudio then
+                cells.audio = {
+                    get = function()
+                        if pending() then return false end
+                        return settings.audio.enabled and true or false
+                    end,
+                    set = function(value)
+                        firstView()
+                        settings.audio.enabled = value and true or false
+                    end
+                }
+            end
+
+            overviewCells[rowSpellID] = cells
+            overviewRows[#overviewRows + 1] = {
+                key = rowSpellID,
+                name = abilityValues[rowSpellID],
+                cells = cells
+            }
+        end
+    end
+
+    local overview = track(T:SettingsTable(rightPanel, {
+        nameTitle = "Ability",
+        columns = {
+            {key = "bar", title = "Bar", kind = "check", bulk = true},
+            {key = "text", title = "Text", kind = "check", bulk = true},
+            {key = "audio", title = "Sound", kind = "check", bulk = true},
+            {key = "color", title = "Color", kind = "color"}
+        },
+        rows = overviewRows,
+        expanded = function() return openAbility[bossKey] end,
+        onRowClick = function(key)
+            openAbility[bossKey] = openAbility[bossKey] ~= key and key or nil
+
+            if rebuildCurrentPage then
+                C_Timer.After(0, rebuildCurrentPage)
+            end
+        end,
+        disabled = isDisabled,
+        onChanged = function(rowKey, columnKey)
+            refreshLive()
+
+            -- the open row's own settings follow its switches
+            if columnKey ~= "color"
+                and openAbility[bossKey]
+                and (rowKey == nil or rowKey == openAbility[bossKey])
+                and rebuildCurrentPage
+            then
+                C_Timer.After(0, rebuildCurrentPage)
+            end
+        end
+    }))
+
+    local overviewY = y
+    y = full(y, overview)
+
+    -- the open row's settings are built inside the table, under the row
+    local pagePanel, pageWidth = rightPanel, widthPx
+
     if selectedAbility then
+        overview.frame:SetWidth(math.min(widthPx, 640))
+        overview._relayout()
+        rightPanel = overview.detailHost
+        widthPx = math.max(1, rightPanel:GetWidth() or 1)
+        y = 0
         local ability = selectedAbility
         local spellID = ability.spellID
         local settings =
             ensureAbilitySettings(abilityMod, spellID)
 
-        y = section(y, ability.name or tostring(spellID))
 
         y = section(y, "Active difficulties")
 
@@ -772,6 +852,49 @@ local abilityPicker = track(T:Dropdown(rightPanel, {
         if hasDisplayFrame then
             local unlockY
 
+            -- the bar follows the Bars anchor and the text the Raid text
+            -- anchor unless they were moved or put on another anchor
+            local anchors = {}
+            for _, kind in ipairs({"bar", "text"}) do
+                if settings[kind] and settings[kind].enabled then
+                    local part = settings[kind]
+                    local function apply()
+                        abilityMod.displayPositionsDirty = true
+                        if abilityMod.ApplyPositions then abilityMod:ApplyPositions(true) end
+                    end
+                    anchors[#anchors + 1] = {
+                        kind = kind,
+                        adapter = {
+                            get = function()
+                                if part.unattached then return T.ANCHOR_OWN end
+                                return part.anchor or kind
+                            end,
+                            set = function(key)
+                                part.anchor = key ~= kind and key or nil
+                                part.unattached = false
+                                apply()
+                            end,
+                            own = function()
+                                local collection = kind == "bar" and abilityMod.bars or abilityMod.textAlerts
+                                local object = collection and collection[spellID]
+                                local frame = object and object.frame
+                                if frame and frame.GetCenter and frame:GetCenter() then
+                                    local save = kind == "bar" and abilityMod.SaveBarPosition or abilityMod.SaveTextPosition
+                                    save(abilityMod, spellID, E:GetFramePosition(frame))
+                                else
+                                    part.unattached = true
+                                    apply()
+                                end
+                            end,
+                            reset = function()
+                                part.unattached = false
+                                apply()
+                            end
+                        }
+                    }
+                end
+            end
+
             unlockY, unlockCtrl =
                 T:UnlockController(
                     rightPanel,
@@ -780,6 +903,8 @@ local abilityPicker = track(T:Dropdown(rightPanel, {
                     {
                         tracker = tracker,
                         isDisabled = isDisabled,
+                        anchors = anchors,
+                        onAnchorChanged = function() tracker.refresh() end,
                         onEditModeChanged = function(value)
                             abilityMod:SetEditMode(value, bossKey)
                         end
@@ -826,13 +951,6 @@ local abilityPicker = track(T:Dropdown(rightPanel, {
 
             y = full(y, removeCastAdjustment)
 
-            y = full(y, track(T:Description(rightPanel, {
-                text = "By default, the alert includes the "
-                    .. tostring(ability.castTimeAdjustment)
-                    .. " second cast time after the BigWigs event. "
-                    .. "Removing the adjustment makes it count down to the BigWigs event instead.",
-                sizeDelta = 0
-            })))
         end
 
         -----------------------------------------------------------------------
@@ -851,7 +969,12 @@ local abilityPicker = track(T:Dropdown(rightPanel, {
             end
         })
 
-        y = full(y, enableBar)
+        -- the row's own tick in the overview is this switch
+        if inOverview("bar") then
+            enableBar.frame:Hide()
+        else
+            y = full(y, enableBar)
+        end
 
         if settings.bar.enabled then
             local barFillColor = color({
@@ -869,7 +992,11 @@ local abilityPicker = track(T:Dropdown(rightPanel, {
                 end
             })
 
-            y = full(y, barFillColor)
+            if inOverview("color") then
+                barFillColor.frame:Hide()
+            else
+                y = full(y, barFillColor)
+            end
 
             if settings.bar.unattached then
                 y = T:XYOffsetControls(rightPanel, y, widthPx, {
@@ -1036,7 +1163,12 @@ local abilityPicker = track(T:Dropdown(rightPanel, {
             end
         })
 
-        y = full(y, enableText)
+        -- the row's own tick in the overview is this switch
+        if inOverview("text") then
+            enableText.frame:Hide()
+        else
+            y = full(y, enableText)
+        end
 
         if settings.text.enabled then
             if settings.text.unattached then
@@ -1172,7 +1304,12 @@ local abilityPicker = track(T:Dropdown(rightPanel, {
             end
         })
 
-        y = full(y, enableAudio)
+        -- the row's own tick in the overview is this switch
+        if inOverview("audio") then
+            enableAudio.frame:Hide()
+        else
+            y = full(y, enableAudio)
+        end
 
         if settings.audio.enabled then
         local audioSeconds = slider({
@@ -1382,13 +1519,13 @@ local abilityPicker = track(T:Dropdown(rightPanel, {
             soundChannel
         })
 
-        y = full(y, track(T:Description(rightPanel, {
-            text =
-                "Variables: {spell} is replaced by the ability name. "
-                .. "{time} is replaced by the current countdown number.",
-            sizeDelta = 0
-        })))
         end
+
+        -- back on the page: the open row has its height now
+        rightPanel:SetHeight(math.max(1, y))
+        rightPanel, widthPx = pagePanel, pageWidth
+        overview._relayout()
+        y = overviewY + (overview.frame:GetHeight() or 0) + ROW_GAP
     end
 
     local totalHeight = math.max(y + 10, 1)

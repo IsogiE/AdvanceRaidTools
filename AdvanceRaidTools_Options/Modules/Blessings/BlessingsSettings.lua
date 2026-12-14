@@ -943,9 +943,6 @@ local function buildPanel()
         type = "group",
         name = L["Blessings"],
         args = {
-            desc = {order = 1, width = "full", build = function(parent)
-                return T:Description(parent, {text = L["BlessingsDesc"], sizeDelta = 1})
-            end},
             page = {order = 10, width = "full", build = buildPage}
         }
     }

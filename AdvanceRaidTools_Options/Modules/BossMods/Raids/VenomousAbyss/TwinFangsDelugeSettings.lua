@@ -90,10 +90,6 @@ local function buildBody(rightPanel, mod, isDisabled, options)
 
     local y = 0
     y = full(y, track(T:Header(rightPanel, {text = L[options.labelKey]})))
-    y = full(y, track(T:Description(rightPanel, {
-        text = L[options.descKey],
-        sizeDelta = 1
-    })))
 
     local unlockY, unlockController = T:UnlockController(rightPanel, y, width, {
         tracker = tracker,
@@ -210,9 +206,6 @@ local function buildBody(rightPanel, mod, isDisabled, options)
             set = function(value) mod.db.dangerColor = value end
         })
     })
-    y = full(y, track(T:Description(rightPanel, {
-        text = L["BossMods_TFDelugeDangerDesc"]
-    })))
 
     local positionY, positionHandle = T:PositionSection(rightPanel, y, width, {
         anchor = mod.frames and mod.frames.anchor,

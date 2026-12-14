@@ -53,11 +53,8 @@ local function build()
         type = "group",
         name = L["EncounterLogs"],
         args = {
-            desc = {order = 1, width = "full", build = function(parent)
-                return T:Description(parent, {text = L["EncounterLogs_Desc"], sizeDelta = 1})
-            end},
             status = {order = 2, width = "full", build = function(parent)
-                return T:Description(parent, {text = mod:GetStatusText(), sizeDelta = 0})
+                return T:Description(parent, {text = mod:GetStatusText(), keep = true, sizeDelta = 0})
             end},
             collect = {order = 10, width = "full", build = function(parent)
                 return T:Checkbox(parent, {
@@ -177,9 +174,6 @@ local function build()
             shareHeader = {order = 30, width = "full", build = function(parent)
                 return T:Header(parent, {text = L["EncounterLogs_ShareHeader"]})
             end},
-            shareDesc = {order = 31, width = "full", build = function(parent)
-                return T:Description(parent, {text = L["EncounterLogs_ShareDesc"], sizeDelta = 0})
-            end},
             sendTarget = {order = 32, width = "1/2", build = function(parent)
                 return T:Dropdown(parent, {
                     disabled = isDisabled,
@@ -207,7 +201,7 @@ local function build()
                 })
             end},
             sendResult = {order = 34, width = "full", build = function(parent)
-                return T:Description(parent, {text = lastSendMessage or "", sizeDelta = 0})
+                return T:Description(parent, {text = lastSendMessage or "", keep = true, sizeDelta = 0})
             end}
         }
     }

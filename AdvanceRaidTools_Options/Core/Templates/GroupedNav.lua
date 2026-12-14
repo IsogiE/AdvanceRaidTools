@@ -473,9 +473,17 @@ function T:GroupedNavList(parent, opts)
         row._group = entry.group
 
         paintGroupChrome(row)
-        row._arrow:SetText(entry.collapsed and "+" or "-")
         row._label:SetText(entry.label)
-        row._count:SetText(("(%d)"):format(entry.count or 0))
+        if evalMaybeFn(opts.forceExpanded) then
+            -- a plain heading
+            row._arrow:SetText("")
+            row._count:SetText("")
+            row._label:SetPoint("LEFT", row, "LEFT", 8, 0)
+        else
+            row._arrow:SetText(entry.collapsed and "+" or "-")
+            row._count:SetText(("(%d)"):format(entry.count or 0))
+            row._label:SetPoint("LEFT", row, "LEFT", 22, 0)
+        end
     end
 
     local function showEmpty(text)

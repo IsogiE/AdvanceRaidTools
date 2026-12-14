@@ -797,10 +797,35 @@ local function aceWrap(tpl, opts)
             or (tpl.frame and tpl.frame.GetHeight and tpl.frame:GetHeight())
             or wrapped.height
     end
+    local baseRefresh = Refresh
+    Refresh = function()
+        baseRefresh()
+        -- a shared row may show a shorter label ("Reset position" -> "Reset")
+        if wrapped and wrapped._artShortLabel and tpl.SetLabel then tpl.SetLabel(wrapped._artShortLabel) end
+    end
     Refresh()
     wrapped = {
         frame = tpl.frame,
         Refresh = Refresh,
+        -- what the shared row layout (Templates/Rows.lua) reads
+        _parts = tpl._parts,
+        isHeader = tpl.isHeader,
+        isButton = tpl.isButton,
+        isCheckbox = tpl.isCheckbox,
+        isNumberBox = tpl.isNumberBox,
+        label = tpl.label,
+        button = tpl.button,
+        SetLabel = tpl.SetLabel,
+        SetPrefix = tpl.SetPrefix,
+        SetCompact = tpl.SetCompact,
+        SetSwitch = tpl.SetSwitch,
+        line = tpl.line,
+        GetText = tpl.GetText,
+        IsCollapsible = tpl.IsCollapsible,
+        _artLook = tpl._artLook,
+        _artKind = tpl._artKind,
+        _artDescription = tpl._artDescription,
+        _artRowWidth = tpl._artRowWidth,
         height = tpl.height,
         minHeight = opts.minHeight or tpl.minHeight,
         fillViewport = opts.fillViewport or tpl.fillViewport,
@@ -1321,17 +1346,43 @@ local function sortedArgs(args)
     return out
 end
 
+local ROW_MAX_W = 640
+
+-- Rows are as wide as the content under them: the full page when a body
+-- fills the window, the card width otherwise.
+local function rowWidth(parent, w)
+    w = w or parent:GetWidth() or ROW_MAX_W
+    if parent._artFillBody then return w - (parent._artFillInset or 0) end
+    return math.min(w, ROW_MAX_W)
+end
+local GENERIC_HEADINGS = {position = true, look = true, font = true, background = true, border = true, display = true,
+    appearance = true, color = true, colors = true, text = true, visuals = true, settings = true, general = true,
+    options = true, [""] = true}
+
 local function buildArgsInto(parent, args, path, inheritedHandler, startY, contentW, refreshList, rootRefreshList,
     colGap, inChain)
     local entries = sortedArgs(args)
     colGap = colGap or COL_GAP
 
+    if not inChain then
+        parent._artFillBody = nil
+        parent._artLayouts = {}
+    end
+    local layouts = parent._artLayouts
+
     local prevState = inChain or {
         endY = startY or 0
     }
     local segItems = {}
+    -- the heading the next rows sit under; a shared row uses it to say which
+    -- thing it belongs to when a page has several ("Cooldown text offset")
+    local sectionHint = inChain and inChain.hint or ""
+    local function setHint(text)
+        text = type(text) == "string" and text or ""
+        sectionHint = GENERIC_HEADINGS[text:lower()] and "" or text
+    end
 
-    local function layoutSegment(items, baseState, myState)
+    local function layoutSegment(items, baseState, myState, hint)
         local w = parent:GetWidth()
         if not w or w <= 0 then
             w = contentW
@@ -1351,13 +1402,10 @@ local function buildArgsInto(parent, args, path, inheritedHandler, startY, conte
         end
         items = visible
         if #items == 0 then
+            T:HideCards(parent, myState)
             myState.endY = y
             return
         end
-
-        local cursorX = 0
-        local subItems = {}
-        local subRowH = 0
 
         local flushFW = {}
 
@@ -1380,6 +1428,7 @@ local function buildArgsInto(parent, args, path, inheritedHandler, startY, conte
             return fw
         end
 
+        -- widgets the shared row layout does not know keep the page's own row
         local function positionSubRow(sItems, sY)
             local n = #sItems
             if n == 0 then
@@ -1422,6 +1471,8 @@ local function buildArgsInto(parent, args, path, inheritedHandler, startY, conte
                 else
                     px = w
                 end
+                -- a text box is as wide as the rows above it, never wider
+                if it.widget and it.widget._artRowWidth then px = math.min(px, rowWidth(parent, w)) end
                 sizes[i] = math.max(0, px)
             end
 
@@ -1432,8 +1483,15 @@ local function buildArgsInto(parent, args, path, inheritedHandler, startY, conte
                 end
                 local fr = it.widget.frame
                 fr:ClearAllPoints()
-                fr:SetPoint("TOPLEFT", parent, "TOPLEFT", x, -sY)
-                fr:SetWidth(sizes[i])
+                if it.widget._artText then
+                    -- a status line starts where the text in a card starts
+                    fr:SetPoint("TOPLEFT", parent, "TOPLEFT", x + T.CARD_PAD, -sY)
+                    fr:SetWidth(math.max(1, math.min(sizes[i], rowWidth(parent, w)) - 2 * T.CARD_PAD))
+                else
+                    fr:SetPoint("TOPLEFT", parent, "TOPLEFT", x, -sY)
+                    fr:SetWidth(sizes[i])
+                end
+                if fr._artRowLabel then fr._artRowLabel:Hide() end
                 if it.widget._relayout then
                     it.widget._relayout()
                 end
@@ -1455,6 +1513,10 @@ local function buildArgsInto(parent, args, path, inheritedHandler, startY, conte
             return hMax
         end
 
+        -- the rows as the page's own widths would have wrapped them
+        local sourceRows = {}
+        local cursorX = 0
+        local current
         for _, it in ipairs(items) do
             local approxPx
             if it._frac then
@@ -1463,27 +1525,49 @@ local function buildArgsInto(parent, args, path, inheritedHandler, startY, conte
                 local fw = fixedWidthOf(it)
                 approxPx = fw or w
             end
-
-            local gap = (#subItems > 0) and colGap or 0
-            if (cursorX + gap + approxPx > w + 0.5) and #subItems > 0 then
-                positionSubRow(subItems, y)
-                subRowH = measureRowHeight(subItems)
-                y = y + subRowH + ROW_GAP
-                subItems = {}
+            local gap = (current and #current > 0) and colGap or 0
+            if not current or (cursorX + gap + approxPx > w + 0.5 and #current > 0) then
+                current = {}
+                sourceRows[#sourceRows + 1] = current
                 cursorX = 0
-                subRowH = 0
                 gap = 0
             end
-
-            subItems[#subItems + 1] = it
+            current[#current + 1] = it
             cursorX = cursorX + gap + approxPx
         end
 
-        positionSubRow(subItems, y)
-        subRowH = measureRowHeight(subItems)
-        y = y + subRowH
+        -- one column of rows: name left, control right
+        T:BeginCards(parent, myState)
+        local rowW = rowWidth(parent, w)
+        local run = {}
+        local function flushRun()
+            if #run == 0 then return end
+            y = T:LayoutRows(parent, T:PlanRows(run), 0, y, rowW, myState, true)
+            run = {}
+        end
+        for _, src in ipairs(sourceRows) do
+            local managed = true
+            for _, it in ipairs(src) do
+                if not T:IsRowManaged(it.widget) then managed = false break end
+            end
+            if managed then
+                local list = {hint = hint}
+                for _, it in ipairs(src) do list[#list + 1] = it.widget end
+                run[#run + 1] = list
+            else
+                flushRun()
+                -- a text box under a card gets a little air above its label
+                if src[1] and src[1].widget and src[1].widget._artRowWidth and y > 0.5 then y = y + 8 end
+                local text = src[1] and src[1].widget and src[1].widget._artText
+                if text and y > 0.5 then y = y + 6 end
+                positionSubRow(src, y)
+                y = y + measureRowHeight(src) + ROW_GAP + (text and 6 or 0)
+            end
+        end
+        flushRun()
+        T:EndCards(parent, myState)
 
-        myState.endY = y + ROW_GAP
+        myState.endY = y
     end
 
     local function commitSegment()
@@ -1498,9 +1582,11 @@ local function buildArgsInto(parent, args, path, inheritedHandler, startY, conte
             endY = baseState.endY
         }
 
+        local hint = sectionHint
         local function runLayout()
-            layoutSegment(items, baseState, myState)
+            layoutSegment(items, baseState, myState, hint)
         end
+        layouts[#layouts + 1] = runLayout
         ART_UI:AddResizeFlusher(runLayout)
         addRefresh(refreshList, runLayout, "layout")
         addRefresh(rootRefreshList, runLayout, "layout")
@@ -1514,13 +1600,27 @@ local function buildArgsInto(parent, args, path, inheritedHandler, startY, conte
             endY = baseState.endY
         }
 
+        local index = #layouts + 1
         local function place()
-            local y = baseState.endY
             local fr = widget.frame
             local opt = widget._option
             local info = widget._info
+            local hidden = (opt and info and evalHidden(opt, info)) or widget._artDescription
+            local fills = widget.fillViewport or (opt and opt.fillViewport)
 
-            if opt and info and evalHidden(opt, info) then
+            local fillBody = parent._artFillBody
+            if fills and not hidden then
+                fillBody = widget
+            elseif fillBody == widget then
+                fillBody = nil
+            end
+            if fillBody ~= parent._artFillBody then
+                parent._artFillBody = fillBody
+                for i = 1, index - 1 do layouts[i]() end
+            end
+
+            local y = baseState.endY
+            if hidden then
                 fr:Hide()
                 myState.endY = y
                 return
@@ -1528,10 +1628,30 @@ local function buildArgsInto(parent, args, path, inheritedHandler, startY, conte
 
             fr:Show()
             fr:ClearAllPoints()
-            fr:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -y)
-            fr:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, -y)
+            if widget.isHeader then
+                -- a heading is as wide as the rows under it, with air above
+                if y > 0.5 then y = y + 12 end
+                if widget.line then widget.line:Hide() end
+                fr:SetPoint("TOPLEFT", parent, "TOPLEFT", 2, -y)
+                fr:SetWidth(rowWidth(parent) - 2)
+            elseif widget._artText then
+                if y > 0.5 then y = y + 6 end
+                fr:SetPoint("TOPLEFT", parent, "TOPLEFT", T.CARD_PAD, -y)
+                fr:SetWidth(math.max(1, rowWidth(parent) - 2 * T.CARD_PAD))
+            elseif not fills and (fr:GetHeight() or 0) <= 60 then
+                -- a short full-width control lines up with the rows
+                fr:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -y)
+                fr:SetWidth(rowWidth(parent))
+            elseif widget._artRowWidth then
+                -- a text box is as wide as the rows above it, never wider
+                fr:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -y)
+                fr:SetWidth(rowWidth(parent))
+            else
+                fr:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -y)
+                fr:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, -y)
+            end
 
-            if widget.fillViewport or (opt and opt.fillViewport) then
+            if fills then
                 local minH = tonumber(widget.minHeight or (opt and opt.minHeight) or widget.height) or H_WIDGET
                 local viewportH = parentViewportHeight(parent)
                 if viewportH and viewportH > 0 then
@@ -1547,9 +1667,10 @@ local function buildArgsInto(parent, args, path, inheritedHandler, startY, conte
             if not h or h <= 0 then
                 h = widget.height or H_WIDGET
             end
-            myState.endY = y + h + ROW_GAP
+            myState.endY = y + h + ROW_GAP + (widget._artText and 6 or 0)
         end
 
+        layouts[index] = place
         ART_UI:AddResizeFlusher(place)
         addRefresh(refreshList, place, "layout")
         addRefresh(rootRefreshList, place, "layout")
@@ -1574,12 +1695,14 @@ local function buildArgsInto(parent, args, path, inheritedHandler, startY, conte
                         type = "header",
                         name = nm
                     }, info)
+                    setHint(nm)
                     commitFullWidth(hdr)
                     addRefresh(refreshList, hdr.Refresh)
                     addRefresh(rootRefreshList, hdr.Refresh)
                 end
 
                 local innerGap = option.colGap or colGap
+                prevState.hint = sectionHint
                 local _, innerState = buildArgsInto(parent, option.args, path2, handler, 0, contentW, refreshList,
                     rootRefreshList, innerGap, prevState)
                 prevState = innerState
@@ -1590,6 +1713,7 @@ local function buildArgsInto(parent, args, path, inheritedHandler, startY, conte
                 widget._option = option
                 widget._info = info
                 widget._handler = handler
+                widget._artHint = option._artHint
 
                 local refresh = widget.Refresh
                 local frame = widget.frame
@@ -1620,6 +1744,7 @@ local function buildArgsInto(parent, args, path, inheritedHandler, startY, conte
 
                 if widget.fullWidth then
                     commitSegment()
+                    if widget.isHeader then setHint(widget.GetText and widget.GetText() or evalName(option, info)) end
                     commitFullWidth(widget)
                 else
                     local isCompact = (option.width == "compact") and (widget.GetNaturalWidth ~= nil)
@@ -1786,6 +1911,19 @@ local function buildCategoryPanel(parent, key, group, rootRefreshers)
         end
     end
 
+    -- The rows above the pages follow the width of the page that is showing.
+    local function syncHeaderWidth()
+        if not headerHost then return end
+        local scrollHost = tabScrollHosts[panel._activeTabContent]
+        local fillBody = scrollHost and scrollHost.content._artFillBody or nil
+        if headerHost._artFillBody ~= fillBody then
+            headerHost._artFillBody = fillBody
+            headerHost._artFillInset = SCROLLBAR_GUTTER
+            for _, layout in ipairs(headerHost._artLayouts) do layout() end
+        end
+    end
+    addRefresh(panelRefreshers, syncHeaderWidth, "layout")
+
     local viewportSyncPending = false
     local viewportSyncRequested = false
 
@@ -1841,6 +1979,9 @@ local function buildCategoryPanel(parent, key, group, rootRefreshers)
                 content:Show()
             end
             panel._activeTabContent = content
+            panel._activeTabKey = key
+            syncHeaderWidth()
+            if ART_UI._layoutSidebar then ART_UI:_layoutSidebar() end
             requestViewportSync()
             ART_UI:CatchUp()
             ART_UI:RefreshPanel(panel, false)
@@ -1858,12 +1999,27 @@ local function buildCategoryPanel(parent, key, group, rootRefreshers)
     tabBar.Relayout()
     ART_UI:AddResizeFlusher(tabBar.Relayout, tabBar.frame)
 
-    contentHolder:SetPoint("TOPLEFT", tabBar.frame, "BOTTOMLEFT", 0, -6)
-    contentHolder:SetPoint("TOPRIGHT", tabBar.frame, "BOTTOMRIGHT", 0, -6)
+    -- A category's pages are listed in the sidebar, under the category. The
+    -- tab bar still does the switching; it just is not drawn.
+    tabBar.frame:Hide()
+    if headerHost then
+        contentHolder:SetPoint("TOPLEFT", headerHost, "BOTTOMLEFT", 0, -8)
+        contentHolder:SetPoint("TOPRIGHT", headerHost, "BOTTOMRIGHT", 0, -8)
+    else
+        contentHolder:SetPoint("TOPLEFT", panel, "TOPLEFT", PAD, -PAD)
+        contentHolder:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -PAD, -PAD)
+    end
     contentHolder:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -PAD, PAD)
+    panel._tabLabel = function(tabKey)
+        for _, t in ipairs(panel._tabs or {}) do
+            if t.key == tabKey then
+                return evalName(t.option, makeInfo({key, t.key}, t.option, t.option.handler))
+            end
+        end
+    end
 
     for _, t in ipairs(panel._tabs) do
-        t.button = tabBar.buttons[t.key]
+        t.tabButton = tabBar.buttons[t.key]
     end
 
     panel.ActivateTab = function(target)
@@ -2023,6 +2179,37 @@ local function buildMainFrame()
     reset:SetScript("OnClick", function()
         resetWindowSize(f)
     end)
+
+    -- Title bar buttons for pages that belong to the whole addon; Build adds them.
+    f._titleButtons = {}
+    f._titleAnchor = reset
+    function f._addTitleButton(key, label)
+        local btn, text = titleButton(label)
+        btn:SetWidth(math.max(54, (text:GetStringWidth() or 30) + 22))
+        btn:SetPoint("RIGHT", f._titleAnchor, "LEFT", -4, 0)
+        f._titleAnchor = btn
+        btn._text = text
+        btn:SetScript("OnClick", function()
+            if ART_UI.currentKey == key then
+                ART_UI:SelectCategory(ART_UI._beforeTitlePage or "Home")
+            else
+                if not (ART_UI._titlePages and ART_UI._titlePages[ART_UI.currentKey]) then
+                    ART_UI._beforeTitlePage = ART_UI.currentKey
+                end
+                ART_UI:SelectCategory(key)
+            end
+        end)
+        btn:SetScript("OnLeave", function(self)
+            if ART_UI.currentKey == key then
+                self:SetBackdropBorderColor(unpack(c_accent()))
+            else
+                self:SetBackdropBorderColor(unpack(c_border()))
+            end
+        end)
+        f._titleButtons[key] = btn
+        titleText:SetPoint("RIGHT", btn, "LEFT", -8, 0)
+        return btn
+    end
     titleText:SetPoint("RIGHT", reset, "LEFT", -8, 0)
 
     local content = CreateFrame("Frame", nil, f)
@@ -2066,6 +2253,9 @@ function ART_UI:Build(rootOptions)
 
     -- create sidebar button + panel per category
     local y = 0
+    local sidebarRows = {}
+    self._sidebarRows = sidebarRows
+    local titlePages = {}
     for _, entry in ipairs(cats) do
         local key, group = entry.key, entry.opt
         if group.type == "group" then
@@ -2109,6 +2299,49 @@ function ART_UI:Build(rootOptions)
                 self:SelectCategory(key)
             end)
 
+            -- the category's pages, shown under it while it is open
+            local row = {btn = btn, key = key, children = {}}
+            if group._artTitleButton then
+                -- opened from its own button in the title bar, not the sidebar
+                btn:Hide()
+                self._titlePages = self._titlePages or {}
+                self._titlePages[key] = true
+                titlePages[#titlePages + 1] = {key = key, group = group}
+            else
+                sidebarRows[#sidebarRows + 1] = row
+            end
+            if panel._tabs and #panel._tabs > 1 then
+                for _, t in ipairs(panel._tabs) do
+                    local child = CreateFrame("Button", nil, f._navHost)
+                    child:SetHeight(22)
+                    local childLabel = newFont(child, "OVERLAY", 0)
+                    childLabel:SetPoint("LEFT", 22, 0)
+                    childLabel:SetPoint("RIGHT", -2, 0)
+                    childLabel:SetJustifyH("LEFT")
+                    childLabel:SetWordWrap(false)
+                    child._label = childLabel
+                    local childBar = child:CreateTexture(nil, "OVERLAY")
+                    childBar:SetColorTexture(1, 1, 1)
+                    childBar:SetWidth(2)
+                    childBar:SetPoint("TOPLEFT", 12, -3)
+                    childBar:SetPoint("BOTTOMLEFT", 12, 3)
+                    childBar:Hide()
+                    E:RegisterAccentTexture(childBar)
+                    child._bar = childBar
+                    local childHi = child:CreateTexture(nil, "HIGHLIGHT")
+                    childHi:SetColorTexture(c_accent()[1], c_accent()[2], c_accent()[3], 0.2)
+                    childHi:SetAllPoints()
+                    child:SetScript("OnClick", function()
+                        if self.currentKey ~= key then self:SelectCategory(key) end
+                        panel.ActivateTab(t.key)
+                        self:_layoutSidebar()
+                    end)
+                    child:Hide()
+                    t.button = child
+                    row.children[#row.children + 1] = {btn = child, tab = t, panel = panel}
+                end
+            end
+
             btn.Refresh = function()
                 label:SetText(evalName(group, makeInfo({key}, group, group.handler)))
                 local isSelected = self.currentKey == key
@@ -2130,7 +2363,12 @@ function ART_UI:Build(rootOptions)
             btn.Refresh()
         end
     end
-    f._navScroll.SetContentSize(nil, math.max(1, y))
+    -- title bar buttons, rightmost first so they read in sidebar order
+    for index = #titlePages, 1, -1 do
+        local entry = titlePages[index]
+        f._addTitleButton(entry.key, evalName(entry.group, makeInfo({entry.key}, entry.group, entry.group.handler)))
+    end
+    self:_layoutSidebar()
     f._navScroll.ApplyAutoWidth()
 
     -- pck the first category by default
@@ -2145,6 +2383,42 @@ function ART_UI:Build(rootOptions)
             end
         end)
     end
+end
+
+-- Sidebar: categories top to bottom; the open category shows its pages.
+function ART_UI:_layoutSidebar()
+    local f = self.mainFrame
+    if not (f and self._sidebarRows) then return end
+    local y = 0
+    for _, row in ipairs(self._sidebarRows) do
+        row.btn:ClearAllPoints()
+        row.btn:SetPoint("TOPLEFT", 4, -y)
+        row.btn:SetPoint("TOPRIGHT", -4, -y)
+        y = y + 28
+        local open = row.key == self.currentKey
+        for _, child in ipairs(row.children) do
+            if open then
+                child.btn:ClearAllPoints()
+                child.btn:SetPoint("TOPLEFT", 4, -y)
+                child.btn:SetPoint("TOPRIGHT", -4, -y)
+                y = y + 23
+                local label = child.panel._tabLabel and child.panel._tabLabel(child.tab.key) or child.tab.key
+                child.btn._label:SetText(label)
+                local active = child.panel._activeTabKey == child.tab.key
+                child.btn._bar:SetShown(active)
+                if active then
+                    child.btn._label:SetTextColor(1, 1, 1)
+                else
+                    child.btn._label:SetTextColor(unpack(c_text()))
+                end
+                child.btn:Show()
+            else
+                child.btn:Hide()
+            end
+        end
+        if open and #row.children > 0 then y = y + 4 end
+    end
+    f._navScroll.SetContentSize(nil, math.max(1, y))
 end
 
 function ART_UI:SelectCategory(key)
@@ -2192,6 +2466,17 @@ function ART_UI:SelectCategory(key)
 
         self:CatchUp()
     end
+    local mf = self.mainFrame
+    for pageKey, button in pairs(mf and mf._titleButtons or {}) do
+        local on = key == pageKey
+        button:SetBackdropBorderColor(unpack(on and c_accent() or c_border()))
+        if on then
+            button._text:SetTextColor(1, 1, 1)
+        else
+            button._text:SetTextColor(unpack(c_text()))
+        end
+    end
+    self:_layoutSidebar()
 end
 
 function ART_UI:RefreshPanel(panel, force)

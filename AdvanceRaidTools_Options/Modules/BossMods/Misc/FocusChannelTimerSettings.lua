@@ -80,9 +80,6 @@ local function build(parent, mod, isDisabled)
 
     local y = 0
     y = full(y, track(T:Header(parent, {text = L["BossMods_FocusChannelTimer"]})))
-    y = full(y, track(T:Description(parent, {
-        text = L["BossMods_FocusChannelTimerDesc"], sizeDelta = 1
-    })))
 
     y, unlockController = T:UnlockController(parent, y, width, {
         tracker = tracker,

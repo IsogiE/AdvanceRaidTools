@@ -168,10 +168,6 @@ local function buildPrivateAuraListBody(rightPanel, mod, isDisabled)
     y = full(y, track(T:Header(rightPanel, {
         text = L["BossMods_PrivateAuraList"]
     })))
-    y = full(y, track(T:Description(rightPanel, {
-        text = L["BossMods_PrivateAuraListDesc"],
-        sizeDelta = 1
-    })))
 
     local unlockY, unlockCtrl = T:UnlockController(rightPanel, y, widthPx, {
         tracker = tracker,

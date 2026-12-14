@@ -39,12 +39,6 @@ local function buildPullReminderBody(parent, mod, isDisabled)
     }))
     full(header)
 
-    local description = track(T:Description(parent, {
-        text = L["BossMods_PullReminderDesc"],
-        sizeDelta = 1
-    }))
-    full(description)
-
     local unlockY, unlockController = T:UnlockController(parent, y, width, {
         tracker = tracker,
         isDisabled = isDisabled,

@@ -70,12 +70,6 @@ local function wrapWithEnableToggle(contribution)
         end
     }
 
-    baseGroup.args.__enableSpacer = {
-        type = "description",
-        order = 2,
-        name = " ",
-        width = "full"
-    }
 
     local function disabledFn()
         return not mod:IsEnabled()
@@ -111,12 +105,6 @@ end
 local function buildSpecArgs()
     local classID = select(3, UnitClass("player"))
     local specArgs = {
-        specDesc = {
-            type = "description",
-            order = 1,
-            fontSize = "medium",
-            name = L["SpecProfilesDesc"]
-        },
         specEnable = {
             type = "toggle",
             order = 2,
@@ -189,12 +177,6 @@ end
 
 local function buildExportArgs()
     local args = {
-        desc = {
-            type = "description",
-            order = 1,
-            fontSize = "medium",
-            name = L["ExportDesc"]
-        },
         categoriesHeader = {
             type = "header",
             order = 2,
@@ -270,12 +252,6 @@ end
 
 local function buildImportArgs()
     local args = {
-        desc = {
-            type = "description",
-            order = 1,
-            fontSize = "medium",
-            name = L["ImportDesc"]
-        },
         importString = {
             type = "input",
             order = 2,
@@ -384,6 +360,10 @@ local function BuildRoot()
         end
         group.order = entry.order
         args[name] = group
+    end
+
+    if E.ApplyOptionsLayout then
+        E:ApplyOptionsLayout(args)
     end
 
     local aceDBOTable = AceDBOptions:GetOptionsTable(E.db)

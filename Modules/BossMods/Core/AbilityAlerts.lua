@@ -4004,10 +4004,13 @@ end
 function AbilityAlerts:ApplyPositions(refreshAll)
     local displays = E:GetModule("BossMods").DisplayTemplates
     if not refreshAll and self.displayPositionsReady and not self.displayPositionsDirty then
-        displays:Layout("bar", true)
-        displays:Layout("text", true)
+        for category in pairs(self.displayCategories or {bar = true, text = true}) do
+            displays:Layout(category, true)
+        end
         return
     end
+    -- bars and texts sit on their own two anchors unless one was moved
+    local categories = {bar = true, text = true}
     displays:BeginUpdate()
     for _, kind in ipairs({"bar", "text"}) do
         local collection = kind == "bar" and self.bars or self.textAlerts
@@ -4029,6 +4032,15 @@ function AbilityAlerts:ApplyPositions(refreshAll)
                     local settings = mod:GetAbilitySettings(id)
                     if settings and settings[displayKind] then settings[displayKind].unattached = value end
                 end,
+                getCategory = function(mod)
+                    local settings = mod:GetAbilitySettings(id)
+                    return settings and settings[displayKind] and settings[displayKind].anchor
+                end,
+                setCategory = function(mod, value)
+                    local settings = mod:GetAbilitySettings(id)
+                    if settings and settings[displayKind] then settings[displayKind].anchor = value end
+                    mod.displayPositionsDirty = true
+                end,
                 getPosition = function(mod)
                     local saved = displayKind == "bar" and mod:GetBarPosition(id) or mod:GetTextPosition(id)
                     return {point = saved.point, relPoint = "CENTER", x = saved.x, y = saved.y}
@@ -4047,6 +4059,7 @@ function AbilityAlerts:ApplyPositions(refreshAll)
                 end
             })
             displays:Place(self, key, object.frame)
+            categories[displays:GetCategory(displays:GetEntry(self, key))] = true
             updateAnchorPointMarker(object.frame, displays:GetPosition(displays:GetEntry(self, key)).point)
         end
     end
@@ -4063,6 +4076,7 @@ function AbilityAlerts:ApplyPositions(refreshAll)
         end
     end
     displays:EndUpdate()
+    self.displayCategories = categories
     self.displayPositionsReady = true
     self.displayPositionsDirty = nil
 end
@@ -4153,8 +4167,8 @@ function AbilityAlerts:ResetDisplayPositions()
     for spellID in pairs(self.abilitiesBySpellID or {}) do
         local settings = self:GetAbilitySettings(spellID)
         if settings then
-            if settings.bar then settings.bar.unattached = false end
-            if settings.text then settings.text.unattached = false end
+            if settings.bar then settings.bar.unattached = false; settings.bar.anchor = nil end
+            if settings.text then settings.text.anchor = nil; settings.text.unattached = false end
         end
     end
     self:ApplyPositions(true)

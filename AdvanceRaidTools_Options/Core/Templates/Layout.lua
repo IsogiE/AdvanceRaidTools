@@ -529,7 +529,141 @@ function T:UnlockController(parent, yOffset, widthPx, opts)
 
     local newY = yOffset + T:PlaceRow(parent, {unlockCheck}, yOffset, widthPx) + POSITION_SECTION_ROW_GAP
 
+    -- opts.anchors = {{label = , adapter = }, ...}: one Anchor dropdown each,
+    -- then one button that puts them all back on their anchors
+    if opts.anchors and #opts.anchors > 0 then
+        local function changed()
+            if opts.onAnchorChanged then opts.onAnchorChanged() end
+        end
+        for _, item in ipairs(opts.anchors) do
+            local dropdown = T:AnchorControls(parent, item.adapter, {
+                label = item.label or (item.kind == "bar" and L["Anchor_Bar"]) or (item.kind == "text" and L["Anchor_Text"]),
+                isDisabled = isDisabled, noReset = true, onChanged = changed
+            })
+            if dropdown then
+                trackOwn(dropdown)
+                newY = newY + T:PlaceRow(parent, {dropdown}, newY, widthPx) + POSITION_SECTION_ROW_GAP
+            end
+        end
+        local reset = trackOwn(T:LabelAlignedButton(parent, {
+            text = L["ResetToAnchor"] or "Reset to anchor",
+            onClick = function()
+                if InCombatLockdown() then return end
+                for _, item in ipairs(opts.anchors) do item.adapter.reset() end
+                E:SendMessage("ART_DISPLAY_POSITION_CHANGED")
+                changed()
+            end,
+            disabled = function() return isDisabled() or InCombatLockdown() end
+        }))
+        newY = newY + T:PlaceRow(parent, {reset}, newY, widthPx) + POSITION_SECTION_ROW_GAP
+    end
+
     return newY, controller
+end
+
+-- =============================================================================
+-- T:AnchorControls(parent, adapter, opts)
+-- Every Boss Mods display follows one of the shared anchors. The dropdown says
+-- which one ("Own position" once it was dragged away) and can move it to
+-- another; the button puts it back on its anchor.
+--   adapter.get()        -> anchor key, "__own", or nil when there is none
+--   adapter.set(key)     follow this anchor
+--   adapter.own()        stop following, stay where it is
+--   adapter.reset()      follow its anchor again
+-- Returns dropdown, resetButton (resetButton is nil with opts.noReset).
+-- =============================================================================
+T.ANCHOR_OWN = "__own"
+
+local function displayTemplates()
+    local bossMods = E:GetModule("BossMods", true)
+    return bossMods and bossMods.DisplayTemplates
+end
+
+-- adapter for a display registered with DisplayTemplates; entry is a function
+function T:DisplayAnchorAdapter(entry)
+    return {
+        get = function()
+            local displays, e = displayTemplates(), entry()
+            if not (displays and e and e.mod and e.mod.db) then return nil end
+            if displays:IsIndependent(e) then return T.ANCHOR_OWN end
+            return displays:GetCategory(e)
+        end,
+        set = function(key)
+            local displays, e = displayTemplates(), entry()
+            if displays and e then displays:SetCategory(e, key) end
+        end,
+        own = function()
+            local displays, e = displayTemplates(), entry()
+            if not (displays and e) then return end
+            local frame = e.frame
+            local position = frame and frame.GetCenter and frame:GetCenter() and E:GetFramePosition(frame)
+                or displays:GetPosition(e)
+            displays:SetPosition(e, position)
+        end,
+        reset = function()
+            local displays, e = displayTemplates(), entry()
+            if displays and e then displays:SetIndependent(e, false) end
+        end
+    }
+end
+
+function T:AnchorControls(parent, adapter, opts)
+    opts = opts or {}
+    local displays = displayTemplates()
+    if not displays then return nil end
+    local function isDisabled()
+        return (opts.isDisabled and opts.isDisabled()) or InCombatLockdown() or adapter.get() == nil
+    end
+    local function changed()
+        E:SendMessage("ART_DISPLAY_POSITION_CHANGED")
+        if opts.onChanged then opts.onChanged() end
+    end
+    local values, sorting = {}, {}
+    for _, key in ipairs(displays.templateOrder) do
+        values[key] = displays.templates[key].label
+        sorting[#sorting + 1] = key
+    end
+    values[T.ANCHOR_OWN] = L["Anchor_Own"] or "Own position"
+    sorting[#sorting + 1] = T.ANCHOR_OWN
+    local dropdown = T:Dropdown(parent, {
+        label = opts.label or L["Anchor"] or "Anchor",
+        values = values,
+        sorting = sorting,
+        get = function() return adapter.get() end,
+        onChange = function(key)
+            if InCombatLockdown() then return end
+            if key == T.ANCHOR_OWN then adapter.own() else adapter.set(key) end
+            changed()
+        end,
+        disabled = isDisabled
+    })
+    -- moves the frame itself, so it belongs with X, Y and Unlock
+    dropdown._artAnchorControl = true
+    local reset
+    if not opts.noReset then
+        reset = T:LabelAlignedButton(parent, {
+            text = L["ResetToAnchor"] or "Reset to anchor",
+            onClick = function()
+                if InCombatLockdown() then return end
+                adapter.reset()
+                changed()
+            end,
+            disabled = isDisabled
+        })
+    end
+    return dropdown, reset
+end
+
+-- While a Boss Mods feature builds its settings, this names its module so a
+-- position section can find the display it moves even before that display's
+-- frame exists.
+function T:WithAnchorContext(mod, fn, ...)
+    local previous = T._anchorContext
+    T._anchorContext = mod and {mod = mod, used = {}} or nil
+    local results = {pcall(fn, ...)}
+    T._anchorContext = previous
+    if not results[1] then error(results[2], 0) end
+    return unpack(results, 2, table.maxn(results))
 end
 
 function T:PositionSection(parent, yOffset, widthPx, opts)
@@ -546,6 +680,40 @@ function T:PositionSection(parent, yOffset, widthPx, opts)
         local bossMods = E:GetModule("BossMods", true)
         return bossMods and bossMods.DisplayTemplates
     end
+    -- the display this section moves: its frame says so, else the module's
+    -- display that is saved at the position this section edits
+    local context = T._anchorContext
+    local candidate
+    local function anchorEntry()
+        local entry = displayEntry()
+        if entry then
+            if context then context.used[entry.id] = true end
+            return entry
+        end
+        if candidate ~= nil then return candidate or nil end
+        candidate = false
+        local list = displays()
+        if not (context and list and context.mod and context.mod.db) then return nil end
+        -- which saved position does this section read? Mark each one in turn
+        -- and see which mark comes back; the saved value is put straight back.
+        local MARK = 7654321
+        for _, item in ipairs(list:GetModuleEntries(context.mod)) do
+            local stored = not context.used[item.id] and list:GetStoredPosition(item)
+            if stored then
+                local keep = stored.x
+                stored.x = MARK
+                local ok, position = pcall(originalGet)
+                stored.x = keep
+                if ok and type(position) == "table" and position.x == MARK then
+                    candidate = item
+                    context.used[item.id] = true
+                    break
+                end
+            end
+        end
+        return candidate or nil
+    end
+    local hasAnchor = anchorEntry() ~= nil
     opts.getPosition = function()
         local entry = displayEntry()
         return entry and displays():GetPosition(entry) or originalGet()
@@ -581,6 +749,7 @@ function T:PositionSection(parent, yOffset, widthPx, opts)
     local xStepper
     local yStepper
     local resetBtn
+    local anchorDrop
     local refreshingOwn = false
 
     local function refreshOwn()
@@ -694,12 +863,23 @@ function T:PositionSection(parent, yOffset, widthPx, opts)
         }))
     end
 
+    if hasAnchor then
+        anchorDrop = T:AnchorControls(parent, T:DisplayAnchorAdapter(anchorEntry), {
+            isDisabled = isDisabled, noReset = true, onChanged = function() positionChanged() end
+        })
+        if anchorDrop then trackOwn(anchorDrop) end
+    end
+
     resetBtn = trackOwn(T:LabelAlignedButton(parent, {
-        text = L["ResetPosition"],
+        text = hasAnchor and (L["ResetToAnchor"] or "Reset to anchor") or L["ResetPosition"],
         confirm = opts.resetConfirm,
         confirmTitle = opts.resetConfirmTitle,
         onClick = function()
-            if opts.resetPosition then
+            local entry = hasAnchor and anchorEntry()
+            if entry then
+                -- back on its anchor, wherever that anchor is
+                displays():SetIndependent(entry, false)
+            elseif opts.resetPosition then
                 opts.resetPosition()
             else
                 local def = opts.defaultPosition or {
@@ -771,6 +951,12 @@ function T:PositionSection(parent, yOffset, widthPx, opts)
                 POSITION_SECTION_ROW_GAP
         end
 
+        if anchorDrop then
+            nextY = nextY +
+                T:PlaceRow(parent, {anchorDrop}, nextY, nextWidth) +
+                POSITION_SECTION_ROW_GAP
+        end
+
         local lastRow = unlockCheck and {unlockCheck, resetBtn} or {resetBtn}
         nextY = nextY +
             T:PlaceRow(parent, lastRow, nextY, nextWidth) +
@@ -827,15 +1013,27 @@ end
 -- section's layout/lifecycle while PositionSection still creates every control.
 -- getUnlocked/setUnlocked optionally synchronize a module's preview state.
 function T:PositionSectionWidget(parent, opts)
-    opts = opts or {}
+    opts = P.shallowCopy(opts or {})
+    -- the page already has a "Position" heading; this is one row under it
+    opts.hideHeader = true
     local container = CreateFrame("Frame", nil, parent)
-    local height, section = T:PositionSection(
+    local _, section = T:PositionSection(
         container,
         0,
         math.max(parent:GetWidth() or 0, 1),
         opts
     )
-    container:SetHeight(math.max(height, 1))
+
+    local function layout(width)
+        local row = {}
+        for _, w in ipairs(section.widgets or {}) do
+            if not w.isHeader then row[#row + 1] = w end
+        end
+        local rowW = math.min(math.max(width or 0, 200), 640)
+        local endY = T:LayoutRows(container, T:PlanRows({row}), 0, 0, rowW)
+        return math.max(endY, 1)
+    end
+    container:SetHeight(layout(parent:GetWidth()))
 
     local widget = {
         frame = container,
@@ -851,7 +1049,7 @@ function T:PositionSectionWidget(parent, opts)
     widget._relayout = function()
         local width = container:GetWidth()
         if width and width > 0 then
-            local nextHeight = math.max(section:Relayout(width), 1)
+            local nextHeight = layout(width)
             widget.height = nextHeight
             container:SetHeight(nextHeight)
         end

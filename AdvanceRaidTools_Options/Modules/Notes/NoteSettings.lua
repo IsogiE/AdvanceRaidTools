@@ -2009,15 +2009,6 @@ local function buildNotesPanel()
                 order = 1,
                 name = L["Notes"],
                 args = {
-                    intro = {
-                        order = 1,
-                        build = function(parent)
-                            return T:Description(parent, {
-                                text = L["Notes_Intro"],
-                                sizeDelta = 1
-                            })
-                        end
-                    },
                     editor = {
                         order = 10,
                         build = function(parent)

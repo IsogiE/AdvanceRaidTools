@@ -42,108 +42,106 @@ local READY_CHECK_ATLASES = {
     waiting = WAITING_ATLAS
 }
 
-local COLUMNS = {
+-- The table's columns, left to right, in groups.
+--   kind      nil = a buff on the player, "supply" = a value ART shares,
+--             "durability"
+--   class     the column only counts while this class is in the group
+--   needs     the column only counts while somebody in the group has this buff
+--   shortKey  the label under the column's icon
+local GROUPS = {
     {
-        key = "food",
-        labelKey = "QoL_ReadyCheckFood",
-        texture = 136000
+        titleKey = "QoL_RaidBuffListGroupConsumables",
+        columns = {
+            {key = "food", labelKey = "QoL_ReadyCheckFood", shortKey = "QoL_RaidBuffListShortFood", texture = 136000},
+            {key = "flask", labelKey = "QoL_ReadyCheckFlask", shortKey = "QoL_RaidBuffListShortFlask",
+                texture = 3566840},
+            {key = "rune", labelKey = "QoL_ReadyCheckAugmentRune", shortKey = "QoL_RaidBuffListShortRune",
+                texture = 4549099, needs = "rune"},
+            {key = "vantus", labelKey = "QoL_ReadyCheckVantusRune", shortKey = "QoL_RaidBuffListShortVantus",
+                texture = 1058937, needs = "vantus"},
+            {key = "mainHand", kind = "supply", labelKey = "QoL_SupplyMainHand",
+                shortKey = "QoL_RaidBuffListShortMainHand", texture = 7548985, width = 40, timed = true},
+            {key = "offHand", kind = "supply", labelKey = "QoL_SupplyOffHand",
+                shortKey = "QoL_RaidBuffListShortOffHand", texture = 7548985, width = 40, timed = true}
+        }
     },
     {
-        key = "flask",
-        labelKey = "QoL_ReadyCheckFlask",
-        texture = 3566840
+        titleKey = "QoL_RaidBuffListGroupRaidBuffs",
+        columns = {
+            {key = "intellect", labelKey = "QoL_ReadyCheckIntellect", shortKey = "QoL_RaidBuffListShortIntellect",
+                texture = 135932, class = "MAGE"},
+            {key = "stamina", labelKey = "QoL_ReadyCheckStamina", shortKey = "QoL_RaidBuffListShortStamina",
+                texture = 135987, class = "PRIEST"},
+            {key = "attackPower", labelKey = "QoL_ReadyCheckAttackPower",
+                shortKey = "QoL_RaidBuffListShortAttackPower", texture = 132333, class = "WARRIOR"},
+            {key = "versatility", labelKey = "QoL_ReadyCheckVersatility",
+                shortKey = "QoL_RaidBuffListShortVersatility", texture = 136078, class = "DRUID"},
+            {key = "mastery", labelKey = "QoL_ReadyCheckMastery", shortKey = "QoL_RaidBuffListShortMastery",
+                texture = 4630367, class = "SHAMAN"},
+            {key = "movement", labelKey = "QoL_ReadyCheckBlessingOfTheBronze",
+                shortKey = "QoL_RaidBuffListShortMovement", texture = 4622448, class = "EVOKER"}
+        }
     },
     {
-        key = "rune",
-        labelKey = "QoL_ReadyCheckAugmentRune",
-        texture = 4549099
+        titleKey = "QoL_RaidBuffListGroupBags",
+        columns = {
+            {key = "healthstones", kind = "supply", labelKey = "QoL_SupplyHealthstones",
+                shortKey = "QoL_RaidBuffListShortHealthstones", texture = 538745, minimum = 1, class = "WARLOCK"},
+            {key = "potions", kind = "supply", labelKey = "QoL_SupplyPotions",
+                shortKey = "QoL_RaidBuffListShortPotions", texture = 7548909, minimum = 5},
+            {key = "runes", kind = "supply", labelKey = "QoL_SupplyRunes", shortKey = "QoL_RaidBuffListShortRunes",
+                texture = 4549099, minimum = 5, needs = "rune"}
+        }
     },
     {
-        key = "vantus",
-        labelKey = "QoL_ReadyCheckVantusRune",
-        texture = 1058937
-    },
-    {
-        key = "intellect",
-        labelKey = "QoL_ReadyCheckIntellect",
-        texture = 135932
-    },
-    {
-        key = "stamina",
-        labelKey = "QoL_ReadyCheckStamina",
-        texture = 135987
-    },
-    {
-        key = "attackPower",
-        labelKey = "QoL_ReadyCheckAttackPower",
-        texture = 132333
-    },
-    {
-        key = "versatility",
-        labelKey = "QoL_ReadyCheckVersatility",
-        texture = 136078
-    },
-    {
-        key = "mastery",
-        labelKey = "QoL_ReadyCheckMastery",
-        texture = 4630367
-    },
-    {
-        key = "movement",
-        labelKey = "QoL_ReadyCheckBlessingOfTheBronze",
-        texture = 4622448
-    },
-    {
-        key = "healthstones", kind = "supply", labelKey = "QoL_SupplyHealthstones", texture = 538745, minimum = 1
-    },
-    {
-        key = "potions", kind = "supply", labelKey = "QoL_SupplyPotions", texture = 7548909, minimum = 5
-    },
-    {
-        key = "runes", kind = "supply", labelKey = "QoL_SupplyRunes", texture = 4549099, minimum = 5
-    },
-    {
-        key = "mainHand", kind = "supply", labelKey = "QoL_SupplyMainHand", texture = 7548985, width = 42, timed = true
-    },
-    {
-        key = "offHand", kind = "supply", labelKey = "QoL_SupplyOffHand", texture = 7548985, width = 42, timed = true
-    },
-    {
-        key = "itemLevel", kind = "supply", labelKey = "QoL_SupplyItemLevel", texture = 135932, width = 48
-    },
-    {
-        key = "durability",
-        kind = "durability",
-        labelKey = "QoL_RaidBuffListDurability",
-        texture = 134520,
-        width = 52
+        titleKey = "QoL_RaidBuffListGroupGear",
+        columns = {
+            {key = "itemLevel", kind = "supply", labelKey = "QoL_SupplyItemLevel",
+                shortKey = "QoL_RaidBuffListShortItemLevel", texture = 135932, width = 46},
+            {key = "durability", kind = "durability", labelKey = "QoL_RaidBuffListDurability",
+                shortKey = "QoL_RaidBuffListShortDurability", texture = 134520, width = 46}
+        }
     }
 }
 
 if Data.IS_FOREVER then
     local FOREVER_HIDDEN = {rune = true, vantus = true, mastery = true, movement = true, runes = true}
-    local kept = {}
-    for _, column in ipairs(COLUMNS) do
-        if not FOREVER_HIDDEN[column.key] then
-            if column.key == "versatility" then
-                column.labelKey = "QoL_ReadyCheckMarkOfTheWild"
+    for _, group in ipairs(GROUPS) do
+        local kept = {}
+        for _, column in ipairs(group.columns) do
+            if not FOREVER_HIDDEN[column.key] then
+                if column.key == "versatility" then
+                    column.labelKey = "QoL_ReadyCheckMarkOfTheWild"
+                end
+                kept[#kept + 1] = column
             end
-            kept[#kept + 1] = column
         end
+        group.columns = kept
     end
-    COLUMNS = kept
 end
 
 local NAME_WIDTH = 130
-local COLUMN_WIDTH = 30
+local COLUMN_WIDTH = 36
+local GROUP_GAP = 12
+local COLUMNS = {}
 local TABLE_WIDTH = NAME_WIDTH
-for _, column in ipairs(COLUMNS) do
-    column.offset = TABLE_WIDTH
-    column.width = column.width or COLUMN_WIDTH
-    TABLE_WIDTH = TABLE_WIDTH + column.width
+for _, group in ipairs(GROUPS) do
+    TABLE_WIDTH = TABLE_WIDTH + GROUP_GAP
+    group.offset = TABLE_WIDTH
+    for _, column in ipairs(group.columns) do
+        column.offset = TABLE_WIDTH
+        column.width = column.width or COLUMN_WIDTH
+        TABLE_WIDTH = TABLE_WIDTH + column.width
+        COLUMNS[#COLUMNS + 1] = column
+    end
+    group.width = TABLE_WIDTH - group.offset
 end
 local FRAME_WIDTH = TABLE_WIDTH + 34
-local HEADER_HEIGHT = 25
+local GROUP_TITLE_HEIGHT = 16
+local COLUMN_ICON_SIZE = 18
+local COLUMN_LABEL_HEIGHT = 13
+local TOTALS_HEIGHT = 18
+local HEADER_HEIGHT = GROUP_TITLE_HEIGHT + COLUMN_ICON_SIZE + 4 + COLUMN_LABEL_HEIGHT + TOTALS_HEIGHT
 local HEADER_GAP = 2
 local TIMER_BAR_HEIGHT = 16
 local TIMER_BAR_GAP = 4
@@ -157,16 +155,23 @@ local FRAME_MINIMIZED_FIXED_HEIGHT =
 local MAX_SCREEN_HEIGHT_RATIO = 0.72
 local DEFAULT_ROW_HEIGHT = 18
 local READY_CHECK_ICON_SIZE = 15
-local NAME_LEFT_PADDING = 5
+local NAME_LEFT_PADDING = 8
 local NAME_ICON_GAP = 3
 local NAME_TEXT_OFFSET = NAME_LEFT_PADDING + READY_CHECK_ICON_SIZE +
     NAME_ICON_GAP
+local PROBLEM_BAR_WIDTH = 3
 local MINIMIZED_COLUMNS = 4
 local MINIMIZED_COLUMN_GAP = 6
 local MINIMIZED_COLUMN_WIDTH = math.floor(
     (TABLE_WIDTH - (MINIMIZED_COLUMNS - 1) * MINIMIZED_COLUMN_GAP) /
         MINIMIZED_COLUMNS
 )
+local TOOLTIP_NAME_LIMIT = 12
+local RED = {1, 0.25, 0.25}
+local ORANGE = {1, 0.65, 0}
+local GRAY = {0.5, 0.5, 0.5}
+local QUIET = {0.78, 0.78, 0.78}
+local LEVEL_COLORS = {ORANGE, RED}
 local PREVIEW_SIZE = 30
 local PREVIEW_CLASSES = {
     "DEATHKNIGHT",
@@ -274,28 +279,6 @@ local function setHorizontalFade(texture, r, g, b, startAlpha, endAlpha)
     texture:SetColorTexture(r, g, b, startAlpha)
 end
 
-local function setReadyState(cell, value, available, connected)
-    cell.tooltipLines = nil
-    cell.tooltipEnabled = available and true or false
-    cell.value:Hide()
-    if not available then
-        cell.icon:Hide()
-        if connected then
-            local r, g, b =
-                colorComponents(_G.GRAY_FONT_COLOR, 0.5, 0.5, 0.5)
-            cell.value:SetText("–")
-            cell.value:SetTextColor(r, g, b, 1)
-            cell.value:Show()
-        end
-        return
-    end
-
-    cell.icon:Show()
-    cell.icon:SetAtlas(value and READY_ATLAS or NOT_READY_ATLAS, false)
-    cell.icon:SetDesaturated(false)
-    cell.icon:SetAlpha(1)
-end
-
 local function getReadyCheckStatus(unit)
     if type(GetReadyCheckStatus) == "function" then
         local ok, value = pcall(GetReadyCheckStatus, unit)
@@ -319,80 +302,152 @@ local function setReadyCheckIcon(icon, status)
     icon:Show()
 end
 
-local function setDurabilityState(cell, report)
-    cell.tooltipLines = nil
-    cell.tooltipEnabled = report and true or false
-
-    if not report then
-        cell.value:Hide()
-        cell.icon:Hide()
-        return
-    end
-
-    cell.icon:Hide()
-    cell.value:Show()
-    local percent = report.percent
-    local broken = report.broken or 0
-    cell.value:SetText(("%d%%%s"):format(percent, broken > 0 and " !" or ""))
-
-    local r, g, b
-    if broken > 0 or percent <= 20 then
-        r, g, b = colorComponents(_G.RED_FONT_COLOR, 1, 0.2, 0.2)
-    elseif percent < 50 then
-        r, g, b = colorComponents(_G.ORANGE_FONT_COLOR, 1, 0.5, 0)
-    else
-        r, g, b = colorComponents(_G.GREEN_FONT_COLOR, 0.2, 1, 0.2)
-    end
-    cell.value:SetTextColor(r, g, b, 1)
-
-    if broken > 0 then
-        local formatString =
-            text("QoL_RaidBuffListBrokenItems", "Broken items: %d")
-        cell.tooltipLines = {
-            formatString:format(broken)
-        }
-    end
+local function colorCode(color)
+    return ("|cff%02x%02x%02x"):format(color[1] * 255, color[2] * 255, color[3] * 255)
 end
 
-local function setSupplyState(cell, column, report, connected)
-    cell.icon:Hide()
-    cell.value:SetShown(connected)
-    cell.tooltipEnabled = connected
-    cell.tooltipLines = nil
-    local value = report and report[column.key]
-    if not value or value == -1 then
-        cell.value:SetText("?")
-        cell.value:SetTextColor(0.5, 0.5, 0.5)
-        cell.tooltipLines = {text("QoL_SupplyUnknown")}
-        return
+local function columnCounts(column, context)
+    if column.class and not context.classes[column.class] then
+        return false
     end
-    local warning, missing = false, false
-    local display = tostring(value)
-    if column.key == "itemLevel" then
-        display = ("%.1f"):format(value / 10)
-    elseif column.timed then
-        if value == -2 then
-            display = "-"
-            cell.tooltipLines = {text("QoL_SupplyNotApplicable")}
-        elseif value == -3 then
-            display = "OK"
-        elseif value == -4 then
-            display, missing = "!", true
-            cell.tooltipLines = {text("QoL_SupplyNoWeapon")}
-        else
-            local remaining = math.max(0, value - (GetTime() - report.received))
-            display = remaining > 0 and ("%dm"):format(math.ceil(remaining / 60)) or "0"
-            missing, warning = remaining <= 0, remaining < 600
-            cell.tooltipLines = {text("QoL_SupplyRemaining"):format(math.ceil(remaining))}
+    if column.needs and not context.has[column.needs] then
+        return false
+    end
+    return true
+end
+
+-- A sample raid for the Test button: most players set, a few with something to fix.
+local function previewState(index)
+    local scan = {}
+    for _, column in ipairs(COLUMNS) do
+        if not column.kind then
+            scan[column.key] = column.key ~= "vantus"
         end
-    else
-        missing, warning = value == 0, value < column.minimum
-        cell.tooltipLines = {text("QoL_SupplyMinimum"):format(column.minimum)}
     end
-    cell.value:SetText(display)
-    if missing then cell.value:SetTextColor(1, 0.2, 0.2)
-    elseif warning then cell.value:SetTextColor(1, 0.65, 0)
-    else cell.value:SetTextColor(0.2, 1, 0.2) end
+    if index == 4 or index == 9 then scan.food = false end
+    if index == 9 or index == 22 then scan.flask = false end
+    if index == 13 then scan.rune = false end
+    if index == 17 or index == 28 then scan.intellect = false end
+    return {
+        available = true,
+        scan = scan,
+        supplies = {
+            received = GetTime(),
+            itemLevel = 2850 + index,
+            healthstones = index == 6 and 0 or 3,
+            potions = index == 22 and 0 or (index == 11 and 2 or 8),
+            runes = 20,
+            mainHand = index == 15 and 240 or (index == 27 and 0 or 3000),
+            offHand = index % 5 == 0 and 3000 or -2
+        },
+        durability = {
+            percent = index == 19 and 18 or (index == 26 and 42 or 90),
+            broken = 0
+        }
+    }
+end
+
+-- How one cell reads. Fine is quiet, low is orange, missing is red.
+--   mark   "ok" or "missing": the tick or the cross
+--   text   a value instead of a mark
+--   level  1 = running low, 2 = missing; the cell is filled in that colour
+local function cellState(column, state, counts)
+    if not state then
+        return {}
+    end
+
+    if column.kind == "durability" then
+        local report = state.durability
+        if not report then
+            return {}
+        end
+        local broken = report.broken or 0
+        local cell = {text = ("%d%%%s"):format(report.percent, broken > 0 and " !" or ""), color = QUIET}
+        if broken > 0 or report.percent <= 20 then
+            cell.level = 2
+        elseif report.percent < 50 then
+            cell.level = 1
+        end
+        if broken > 0 then
+            cell.lines = {text("QoL_RaidBuffListBrokenItems", "Broken items: %d"):format(broken)}
+        end
+        return cell
+    end
+
+    if column.kind == "supply" then
+        local report = state.supplies
+        local value = report and report[column.key]
+        if not value or value == -1 then
+            return {text = "?", color = GRAY, lines = {text("QoL_SupplyUnknown")}}
+        end
+        if column.key == "itemLevel" then
+            return {text = ("%.1f"):format(value / 10), color = QUIET}
+        end
+        if column.timed then
+            if value == -2 then
+                return {lines = {text("QoL_SupplyNotApplicable")}}
+            elseif value == -3 then
+                return {mark = "ok"}
+            elseif value == -4 then
+                return {text = "!", level = 2, lines = {text("QoL_SupplyNoWeapon")}}
+            end
+            local remaining = math.max(0, value - (GetTime() - report.received))
+            local lines = {text("QoL_SupplyRemaining"):format(math.ceil(remaining))}
+            if remaining <= 0 then
+                return {mark = "missing", level = 2, lines = lines}
+            end
+            return {
+                text = ("%dm"):format(math.ceil(remaining / 60)),
+                color = QUIET,
+                level = remaining < 600 and 1 or nil,
+                lines = lines
+            }
+        end
+        local cell = {text = tostring(value), color = QUIET, lines = {text("QoL_SupplyMinimum"):format(column.minimum)}}
+        if counts then
+            cell.level = value == 0 and 2 or (value < column.minimum and 1 or nil)
+        end
+        return cell
+    end
+
+    if not state.available then
+        return {text = "?", color = GRAY}
+    elseif state.scan[column.key] then
+        return {mark = "ok"}
+    elseif counts then
+        return {mark = "missing", level = 2}
+    end
+    return {}
+end
+
+local function applyCell(cell, state)
+    local color = state.level and LEVEL_COLORS[state.level] or state.color
+    cell.tooltipLines = state.lines
+    cell.tooltipEnabled = (state.mark or state.text) and true or false
+
+    if state.level then
+        cell.fill:SetColorTexture(color[1], color[2], color[3], 0.22)
+        cell.fill:Show()
+    else
+        cell.fill:Hide()
+    end
+
+    if state.mark then
+        cell.icon:SetAtlas(state.mark == "ok" and READY_ATLAS or NOT_READY_ATLAS, false)
+        cell.icon:SetDesaturated(false)
+        cell.icon:SetAlpha(state.mark == "ok" and 0.45 or 1)
+        cell.icon:Show()
+    else
+        cell.icon:Hide()
+    end
+
+    if state.text then
+        cell.value:SetText(state.text)
+        cell.value:SetTextColor(color[1], color[2], color[3], 1)
+        cell.value:Show()
+    else
+        cell.value:Hide()
+    end
 end
 
 function RaidBuffList:GetRowHeight()
@@ -498,7 +553,7 @@ function RaidBuffList:ResizeForRoster(rosterCount)
 end
 
 function RaidBuffList:GetBaseTitle()
-    return text("QoL_RaidBuffList", "Ready Check")
+    return text("QoL_RaidBuffListTitle", "Ready Check")
 end
 
 function RaidBuffList:GetPreviewPlayer()
@@ -771,6 +826,13 @@ function RaidBuffList:CreateRow(index)
     row.highlight = row:CreateTexture(nil, "BACKGROUND")
     row.highlight:SetAllPoints()
 
+    -- marks a player with something to fix
+    row.bar = row:CreateTexture(nil, "ARTWORK")
+    row.bar:SetPoint("TOPLEFT")
+    row.bar:SetPoint("BOTTOMLEFT")
+    row.bar:SetWidth(PROBLEM_BAR_WIDTH)
+    row.bar:Hide()
+
     row.readyCheck = row:CreateTexture(nil, "ARTWORK")
     row.readyCheck:SetPoint("LEFT", NAME_LEFT_PADDING, 0)
     row.readyCheck:SetSize(READY_CHECK_ICON_SIZE, READY_CHECK_ICON_SIZE)
@@ -778,10 +840,15 @@ function RaidBuffList:CreateRow(index)
 
     row.name = E:CreateFontString(row, nil, "ARTWORK")
     row.name:SetPoint("LEFT", NAME_TEXT_OFFSET, 0)
-    row.name:SetWidth(NAME_WIDTH - NAME_TEXT_OFFSET - NAME_LEFT_PADDING)
+    row.name:SetWidth(NAME_WIDTH - NAME_TEXT_OFFSET - 2)
     row.name:SetJustifyH("LEFT")
     row.name:SetWordWrap(false)
     frame:RegisterDragRegion(row)
+
+    row.note = E:CreateFontString(row, nil, "ARTWORK")
+    row.note:SetPoint("LEFT", NAME_WIDTH + GROUP_GAP + 4, 0)
+    row.note:SetJustifyH("LEFT")
+    row.note:Hide()
 
     row.cells = {}
     for _, column in ipairs(COLUMNS) do
@@ -797,9 +864,14 @@ function RaidBuffList:CreateRow(index)
         attachTooltip(cell, column.labelKey)
         frame:RegisterDragRegion(cell)
 
+        cell.fill = cell:CreateTexture(nil, "BACKGROUND", nil, 1)
+        cell.fill:SetPoint("TOPLEFT", 1, -1)
+        cell.fill:SetPoint("BOTTOMRIGHT", -1, 1)
+        cell.fill:Hide()
+
         cell.icon = cell:CreateTexture(nil, "ARTWORK")
         cell.icon:SetPoint("CENTER")
-        cell.icon:SetSize(15, 15)
+        cell.icon:SetSize(14, 14)
         cell.icon:Hide()
 
         cell.value = E:CreateFontString(cell, nil, "ARTWORK")
@@ -856,7 +928,7 @@ function RaidBuffList:CreateFrame()
         height = FRAME_FIXED_HEIGHT + DEFAULT_ROW_HEIGHT,
         strata = "DIALOG",
         template = "Transparent",
-        title = text("QoL_RaidBuffList", "Ready Check"),
+        title = text("QoL_RaidBuffListTitle", "Ready Check"),
         canMove = function()
             return not InCombatLockdown()
         end,
@@ -948,33 +1020,64 @@ function RaidBuffList:CreateFrame()
     headers.background:SetAllPoints()
     headers.background:SetColorTexture(0, 0, 0, 0.22)
 
+    headers.groups = {}
+    for index, group in ipairs(GROUPS) do
+        local title = E:CreateFontString(headers, nil, "OVERLAY")
+        title:SetPoint("TOPLEFT", group.offset, -2)
+        title:SetWidth(group.width)
+        title:SetJustifyH("CENTER")
+        title:SetWordWrap(false)
+        E:RegisterAccentText(title)
+
+        local line = headers:CreateTexture(nil, "ARTWORK")
+        line:SetPoint("TOPLEFT", group.offset + 2, -GROUP_TITLE_HEIGHT + 1)
+        line:SetSize(group.width - 4, 1)
+        line:SetColorTexture(1, 1, 1, 0.25)
+        headers.groups[index] = {title = title, group = group}
+    end
+
     local nameHeader = E:CreateFontString(headers, nil, "OVERLAY")
-    nameHeader:SetPoint("LEFT", NAME_TEXT_OFFSET, 0)
-    nameHeader:SetWidth(NAME_WIDTH - NAME_TEXT_OFFSET - NAME_LEFT_PADDING)
+    nameHeader:SetPoint("TOPLEFT", NAME_TEXT_OFFSET, -GROUP_TITLE_HEIGHT - 6)
+    nameHeader:SetWidth(NAME_WIDTH - NAME_TEXT_OFFSET - 2)
     nameHeader:SetJustifyH("LEFT")
     frame.nameHeader = nameHeader
 
+    local totalsLabel = E:CreateFontString(headers, nil, "OVERLAY")
+    totalsLabel:SetPoint("BOTTOMLEFT", NAME_TEXT_OFFSET, 3)
+    totalsLabel:SetJustifyH("LEFT")
+    frame.totalsLabel = totalsLabel
+
+    headers.totalsBackground = headers:CreateTexture(nil, "BACKGROUND", nil, 1)
+    headers.totalsBackground:SetPoint("BOTTOMLEFT")
+    headers.totalsBackground:SetPoint("BOTTOMRIGHT")
+    headers.totalsBackground:SetHeight(TOTALS_HEIGHT)
+    headers.totalsBackground:SetColorTexture(1, 1, 1, 0.05)
+
+    headers.columns = {}
     for _, column in ipairs(COLUMNS) do
         local header = CreateFrame("Frame", nil, headers)
-        header:SetSize(column.width, HEADER_HEIGHT)
-        header:SetPoint(
-            "LEFT",
-            headers,
-            "LEFT",
-            column.offset,
-            0
-        )
+        header:SetSize(column.width, HEADER_HEIGHT - GROUP_TITLE_HEIGHT)
+        header:SetPoint("TOPLEFT", column.offset, -GROUP_TITLE_HEIGHT)
         attachTooltip(header, column.labelKey)
         frame:RegisterDragRegion(header)
 
-        local icon = header:CreateTexture(nil, "ARTWORK")
-        icon:SetPoint("CENTER")
-        icon:SetSize(18, 18)
-        icon:SetTexture(column.texture)
-        icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-        header.icon = icon
-    end
+        header.icon = header:CreateTexture(nil, "ARTWORK")
+        header.icon:SetPoint("TOP", 0, -3)
+        header.icon:SetSize(COLUMN_ICON_SIZE, COLUMN_ICON_SIZE)
+        header.icon:SetTexture(column.texture)
+        header.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
 
+        header.label = E:CreateFontString(header, nil, "OVERLAY")
+        header.label:SetPoint("TOP", header.icon, "BOTTOM", 0, -1)
+        header.label:SetWidth(column.width + 4)
+        header.label:SetJustifyH("CENTER")
+        header.label:SetWordWrap(false)
+
+        header.total = E:CreateFontString(header, nil, "OVERLAY")
+        header.total:SetPoint("BOTTOM", 0, 3)
+        header.total:SetJustifyH("CENTER")
+        headers.columns[column.key] = header
+    end
     local list = T:ScrollFrame(frame.body, {
         chrome = false,
         minContentWidth = TABLE_WIDTH,
@@ -1071,6 +1174,20 @@ function RaidBuffList:ApplyAppearance()
     self:UpdateTitle()
     frame.nameHeader:SetText(text("Name", "Name"))
     frame.nameHeader:SetTextColor(r, g, b, a)
+    E:ApplyFontString(frame.totalsLabel, font, math.max(8, fontSize - 1), outline)
+    frame.totalsLabel:SetText(text("QoL_RaidBuffListMissing"))
+    frame.totalsLabel:SetTextColor(r, g, b, 0.7)
+    for _, entry in ipairs(frame.headers.groups) do
+        E:ApplyFontString(entry.title, font, fontSize, outline)
+        entry.title:SetText(text(entry.group.titleKey))
+    end
+    for _, column in ipairs(COLUMNS) do
+        local header = frame.headers.columns[column.key]
+        E:ApplyFontString(header.label, font, math.max(8, fontSize - 2), outline)
+        header.label:SetText(text(column.shortKey))
+        header.label:SetTextColor(r, g, b, a)
+        E:ApplyFontString(header.total, font, fontSize, outline)
+    end
 
     local accent = E.media.valueColor or {0.09, 0.52, 0.82, 1}
     local rowHeight = self:GetRowHeight()
@@ -1092,6 +1209,9 @@ function RaidBuffList:ApplyAppearance()
                 (index % 2 == 0 and 0.075 or 0.025)
         )
         E:ApplyFontString(row.name, font, fontSize, outline)
+        E:ApplyFontString(row.note, font, math.max(8, fontSize - 1), outline)
+        row.note:SetText(text("Offline"))
+        row.note:SetTextColor(GRAY[1], GRAY[2], GRAY[3])
         for _, cell in pairs(row.cells) do
             cell:SetHeight(rowHeight)
             E:ApplyFontString(
@@ -1211,6 +1331,52 @@ function RaidBuffList:OnDurability(percent, broken, sender)
     self:ScheduleRefresh(0)
 end
 
+function RaidBuffList:ReadState(member)
+    local state = {}
+    if isUnitInspectable(member.unit) then
+        state.scan, state.available = Data:ScanUnit(member.unit)
+    end
+    state.scan = state.scan or {}
+    state.available = state.available and true or false
+    local supplies = E:GetModule("QoL_RaidSupplies", true)
+    state.supplies = supplies and supplies:GetReport(member.unit) or nil
+    state.durability = self:GetDurabilityReport(member)
+    return state
+end
+
+-- The column titles: dim when the column does not count for this group, and
+-- under each one how many players have something to fix there.
+function RaidBuffList:UpdateHeaders(context, missing)
+    for _, column in ipairs(COLUMNS) do
+        local header = self.frame.headers.columns[column.key]
+        local counts = columnCounts(column, context)
+        header.icon:SetDesaturated(not counts)
+        header.icon:SetAlpha(counts and 1 or 0.3)
+        header.label:SetAlpha(counts and 1 or 0.4)
+
+        local names = missing[column.key]
+        header.tooltipLines = nil
+        if not counts then
+            header.total:SetText("")
+            header.tooltipLines = {text(column.class and "QoL_RaidBuffListNoCaster" or "QoL_RaidBuffListNotUsed")}
+        elseif not names then
+            header.total:SetText("")
+        else
+            local color = LEVEL_COLORS[names.level]
+            header.total:SetText(#names)
+            header.total:SetTextColor(color[1], color[2], color[3])
+            header.tooltipLines = {}
+            for index, name in ipairs(names) do
+                if index > TOOLTIP_NAME_LIMIT then
+                    header.tooltipLines[#header.tooltipLines + 1] = ("+%d"):format(#names - TOOLTIP_NAME_LIMIT)
+                    break
+                end
+                header.tooltipLines[#header.tooltipLines + 1] = name
+            end
+        end
+    end
+end
+
 function RaidBuffList:RefreshList()
     local frame = self.frame
     if not frame or not frame:IsShown() then
@@ -1251,6 +1417,8 @@ function RaidBuffList:RefreshList()
     local textR, textG, textB =
         E:ColorTuple(self.db.textColor, 1, 1, 1, 1)
     local responded = 0
+    local entries = {}
+    local context = {classes = {}, has = {}}
 
     for index, member in ipairs(roster) do
         local preview = member.preview == true
@@ -1268,57 +1436,66 @@ function RaidBuffList:RefreshList()
             responded = responded + 1
         end
 
-        if minimized then
-            local row = frame.miniRows[index]
-            row:Show()
-            row.name:SetText(member.shortName or "?")
-            row.name:SetTextColor(r, g, b)
-            setReadyCheckIcon(row.readyCheck, status)
-            self:ApplyRowBackground(row, index, r, g, b)
-        else
-            local row = frame.rows[index]
-            row:Show()
-            row.name:SetText(member.shortName or "?")
-            row.name:SetTextColor(r, g, b)
-            setReadyCheckIcon(row.readyCheck, status)
-            self:ApplyRowBackground(row, index, r, g, b)
-
-            local scan, available
-            if not preview and isUnitInspectable(member.unit) then
-                scan, available = Data:ScanUnit(member.unit)
-            else
-                scan, available = {}, false
+        local entry = {name = member.shortName or "?", r = r, g = g, b = b, status = status, connected = connected}
+        if member.class then
+            context.classes[member.class] = true
+        end
+        if not minimized and connected then
+            entry.state = preview and previewState(index) or self:ReadState(member)
+            if entry.state.available then
+                for _, column in ipairs(COLUMNS) do
+                    if column.needs == column.key and entry.state.scan[column.key] then
+                        context.has[column.key] = true
+                    end
+                end
             end
-            scan = scan or {}
+        end
+        entries[index] = entry
+    end
+    self.readyResponded = responded
 
-            local durabilityReport = preview and nil or
-                self:GetDurabilityReport(member)
-            local supplies = E:GetModule("QoL_RaidSupplies", true)
-            local supplyReport = supplies and not preview and supplies:GetReport(member.unit)
-            if preview then
-                supplyReport = {received = GetTime(), itemLevel = 2850 + index, healthstones = index % 4,
-                    potions = index % 9, runes = index % 8, mainHand = index % 3 == 0 and 300 or 1800,
-                    offHand = index % 2 == 0 and -2 or 0}
-            end
-
+    local missing = {}
+    if not minimized then
+        for _, entry in ipairs(entries) do
+            entry.cells = {}
             for _, column in ipairs(COLUMNS) do
-                local cell = row.cells[column.key]
-                if column.kind == "durability" then
-                    setDurabilityState(cell, durabilityReport)
-                elseif column.kind == "supply" then
-                    setSupplyState(cell, column, supplyReport, connected)
-                else
-                    setReadyState(
-                        cell,
-                        scan[column.key],
-                        available,
-                        connected
-                    )
+                local state = cellState(column, entry.state, columnCounts(column, context))
+                entry.cells[column.key] = state
+                if state.level then
+                    entry.worst = math.max(entry.worst or 0, state.level)
+                    local names = missing[column.key] or {level = 0}
+                    names[#names + 1] = colorCode({entry.r, entry.g, entry.b}) .. entry.name .. "|r"
+                    names.level = math.max(names.level, state.level)
+                    missing[column.key] = names
                 end
             end
         end
     end
-    self.readyResponded = responded
+    for index, entry in ipairs(entries) do
+        local row = minimized and frame.miniRows[index] or frame.rows[index]
+        row:Show()
+        row.name:SetText(entry.name)
+        row.name:SetTextColor(entry.r, entry.g, entry.b)
+        setReadyCheckIcon(row.readyCheck, entry.status)
+
+        if minimized then
+            self:ApplyRowBackground(row, index, entry.r, entry.g, entry.b)
+        else
+            local worst = entry.worst
+            for _, column in ipairs(COLUMNS) do
+                applyCell(row.cells[column.key], entry.cells[column.key])
+            end
+            row.note:SetShown(not entry.connected)
+            row.bar:SetShown(worst ~= nil)
+            if worst then
+                local color = LEVEL_COLORS[worst]
+                row.bar:SetColorTexture(color[1], color[2], color[3], 1)
+            end
+        end
+    end
+    if not minimized then
+        self:UpdateHeaders(context, missing)
+    end
 
     for index = #roster + 1, #frame.rows do
         frame.rows[index]:Hide()

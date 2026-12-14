@@ -28,7 +28,7 @@ local function buildFeatureTab(feature)
         width = "full",
         build = function(parent)
             return T:Checkbox(parent, {
-                text = L["Enable"] .. " " .. (L[feature.labelKey] or feature.labelKey),
+                text = L["Enabled"],
                 get = function()
                     return mod and mod:IsEnabled()
                 end,
@@ -47,28 +47,8 @@ local function buildFeatureTab(feature)
     }
 
     local args = {
-        __enable = enableToggle,
-        __spacer = {
-            order = 2,
-            build = function(parent)
-                return T:Spacer(parent, {
-                    height = 6
-                })
-            end
-        }
+        __enable = enableToggle
     }
-
-    if feature.descKey and L[feature.descKey] then
-        args.__desc = {
-            order = 3,
-            build = function(parent)
-                return T:Description(parent, {
-                    text = L[feature.descKey],
-                    sizeDelta = 1
-                })
-            end
-        }
-    end
 
     if mod and builder then
         local extra = builder(mod, isDisabled) or {}
@@ -124,15 +104,6 @@ local function buildQualityOfLifePanel()
             type = "group",
             name = L["QualityOfLife"],
             args = {
-                intro = {
-                    order = 1,
-                    build = function(parent)
-                        return T:Description(parent, {
-                            text = L["QualityOfLifeDesc"],
-                            sizeDelta = 1
-                        })
-                    end
-                },
                 empty = {
                     order = 2,
                     build = function(parent)
@@ -157,22 +128,24 @@ local function buildQualityOfLifePanel()
         childGroups = "tab",
         tabWrap = true,
         args = T:MergeArgs({
-            intro = {
-                order = 1,
-                build = function(parent)
-                    return T:Description(parent, {
-                        text = L["QualityOfLifeDesc"],
-                        sizeDelta = 1
-                    })
-                end
-            }
         }, tabs)
     }
 end
 
-E:RegisterOptions("QualityOfLife", 40, buildQualityOfLifePanel, {
-    core = true
-})
+-- Returns the options group of one Quality of Life feature; OptionsLayout.lua
+-- uses it to place each feature under its sidebar entry.
+function E:BuildQoLFeatureGroup(featureKey)
+    local QoL = E:GetModule("QualityOfLife", true)
+    if not QoL then
+        return nil
+    end
+    for _, feat in ipairs(QoL:GetFeatures()) do
+        if feat.key == featureKey then
+            return buildFeatureTab(feat)
+        end
+    end
+    return nil
+end
 
 -- Rebuild the panel when a feature registers after the panel is first built
 local qolEvents = E:NewCallbackHandle()

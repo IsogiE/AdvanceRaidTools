@@ -241,10 +241,6 @@ local function build(rightPanel, mod, isDisabled)
 
     local y = 0
     y = full(y, track(T:Header(rightPanel, {text = "Custom Bars"})))
-    y = full(y, track(T:Description(rightPanel, {
-        text = "Create bars triggered by a BigWigs timer. Negative start offsets begin before timer zero; positive offsets begin after timer zero.",
-        sizeDelta = 1
-    })))
 
     y = section(y, "Custom bars")
     y = row(y, {dropdown({
@@ -303,6 +299,31 @@ local function build(rightPanel, mod, isDisabled)
         button({text = "Preview", onClick = function() mod:Preview() end, disabled = noBar})
     })
 
+    y = row(y, {editbox({label="Name", get=function() local b=selected(mod); return b and b.name or "" end, set=function(v) local b=selected(mod); b.name=strtrim(v or "")~="" and strtrim(v) or "Custom Bar" end, disabled=noBar})})
+
+    local abilities, abilitySorting = abilityValues()
+    y = row(y, {dropdown({
+        label = "BigWigs ability",
+        values = abilities,
+        sorting = abilitySorting,
+        placeholder = "Choose a known ability",
+        get = function() local b=selected(mod); return b and abilities[b.triggerSpellID] and b.triggerSpellID or nil end,
+        set = function(value)
+            local b=selected(mod); b.triggerSpellID=tonumber(value) or 0
+            local label=abilities[b.triggerSpellID]; if label then b.triggerName=label:gsub(" %(%d+%)$", "") end
+        end,
+        rebuild = true,
+        disabled = noBar
+    })})
+    y = row(y, {
+        editbox({label="Manual spell ID", numeric=true, get=function() local b=selected(mod); return b and tostring(b.triggerSpellID) or "0" end, set=function(v) selected(mod).triggerSpellID=math.max(0, math.floor(tonumber(v) or 0)) end, rebuild=true, disabled=noBar}),
+        editbox({label="Ability name", get=function() local b=selected(mod); return b and b.triggerName or "" end, set=function(v) selected(mod).triggerName=strtrim(v or "") end, disabled=noBar})
+    })
+    y = row(y, {
+        stepper({label="Start offset (seconds)", get=function() local b=selected(mod); return b and b.startOffset or 0 end, set=function(v) selected(mod).startOffset=clamp(v,-20,20) end, step=0.1, decimals=1, min=-20, max=20, rebuild=true, disabled=noBar}),
+        stepper({label="Bar duration (seconds)", get=function() local b=selected(mod); return b and b.duration or 6 end, set=function(v) local b=selected(mod); b.duration=clamp(v,0.1,300); setMarkerTimes(b,markerTimes(b)) end, step=0.1, decimals=1, min=0.1, max=300, disabled=noBar})
+    })
+
     y = section(y, "Active difficulties")
     y = row(y, {
         checkbox({
@@ -343,38 +364,11 @@ local function build(rightPanel, mod, isDisabled)
         })
     })
 
-    y = row(y, {editbox({label="Name", get=function() local b=selected(mod); return b and b.name or "" end, set=function(v) local b=selected(mod); b.name=strtrim(v or "")~="" and strtrim(v) or "Custom Bar" end, disabled=noBar})})
-
-    local abilities, abilitySorting = abilityValues()
-    y = row(y, {dropdown({
-        label = "BigWigs ability",
-        values = abilities,
-        sorting = abilitySorting,
-        placeholder = "Choose a known ability",
-        get = function() local b=selected(mod); return b and abilities[b.triggerSpellID] and b.triggerSpellID or nil end,
-        set = function(value)
-            local b=selected(mod); b.triggerSpellID=tonumber(value) or 0
-            local label=abilities[b.triggerSpellID]; if label then b.triggerName=label:gsub(" %(%d+%)$", "") end
-        end,
-        rebuild = true,
-        disabled = noBar
-    })})
-    y = row(y, {
-        editbox({label="Manual spell ID", numeric=true, get=function() local b=selected(mod); return b and tostring(b.triggerSpellID) or "0" end, set=function(v) selected(mod).triggerSpellID=math.max(0, math.floor(tonumber(v) or 0)) end, rebuild=true, disabled=noBar}),
-        editbox({label="Ability name", get=function() local b=selected(mod); return b and b.triggerName or "" end, set=function(v) selected(mod).triggerName=strtrim(v or "") end, disabled=noBar})
-    })
-    y = row(y, {
-        stepper({label="Start relative to BigWigs timer 0 (seconds)", get=function() local b=selected(mod); return b and b.startOffset or 0 end, set=function(v) selected(mod).startOffset=clamp(v,-20,20) end, step=0.1, decimals=1, min=-20, max=20, rebuild=true, disabled=noBar}),
-        stepper({label="Bar duration (seconds)", get=function() local b=selected(mod); return b and b.duration or 6 end, set=function(v) local b=selected(mod); b.duration=clamp(v,0.1,300); setMarkerTimes(b,markerTimes(b)) end, step=0.1, decimals=1, min=0.1, max=300, disabled=noBar})
-    })
-    y = full(y, track(T:Description(rightPanel, {text = "Start can be set from -20.0 seconds (before timer 0) to +20.0 seconds (after timer 0). Bar duration controls how long the custom bar remains visible."})))
-
     y = section(y, "Bar and markers")
     y = row(y, {editbox({label="Bar text", get=function() local b=selected(mod); return b and b.text or "" end, set=function(v) selected(mod).text=v or "" end, disabled=noBar})})
     y = row(y, {editbox({label="Marker times (comma separated)", get=function() return markerTimes(selected(mod)) end, set=function(v) setMarkerTimes(selected(mod),v) end, disabled=noBar})})
     y = row(y, {editbox({label="Marker texts (same order)", get=function() return markerTexts(selected(mod)) end, set=function(v) setMarkerTexts(selected(mod),v) end, disabled=noBar})})
     y = row(y, {editbox({label="Marker durations in seconds (same order)", get=function() return markerDurations(selected(mod)) end, set=function(v) setMarkerDurations(selected(mod),v) end, disabled=noBar})})
-    y = full(y, track(T:Description(rightPanel, {text = "Up to 10 markers. Example times: 1.5, 3, 4.5, 6. Duration 0 creates a normal pixel marker; a higher value creates a colored time window."})))
     y = row(y, {
         color({label="Marker color", get=function() local b=selected(mod); return b and b.markerColor or {1,1,1,1} end, set=function(v) selected(mod).markerColor=v end, disabled=noBar}),
         stepper({label="Marker thickness", get=function() local b=selected(mod); return b and b.markerThickness or 5 end, set=function(v) selected(mod).markerThickness=clamp(v,1,30) end, step=1, disabled=noBar})
@@ -430,9 +424,6 @@ local function build(rightPanel, mod, isDisabled)
             }),
             dropdown({label="Sound channel", values=SOUND_CHANNEL_VALUES, sorting=SOUND_CHANNEL_SORTING, get=function() return selected(mod).audio.channel end, set=function(v) selected(mod).audio.channel=v end, disabled=soundDisabled})
         })
-        y = full(y, track(T:Description(rightPanel, {
-            text="Audio timing is relative to the end of the custom bar. Variables: {spell} uses the selected ability, {bar} uses the custom bar name, and {time} uses the countdown number."
-        })))
     end
 
     y = section(y, "Appearance")

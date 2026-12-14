@@ -59,7 +59,8 @@ function T:Header(parent, opts)
     f:EnableMouse(collapsible)
 
     local label = newFont(f, opts.sizeDelta or 1)
-    label:SetPoint("CENTER")
+    -- section titles sit on the left, over the names of their settings
+    label:SetPoint("LEFT", 0, 0)
     local function isCollapsed()
         if type(opts.collapsed) == "function" then return evalMaybeFn(opts.collapsed) == true end
         return collapsed
@@ -99,6 +100,7 @@ function T:Header(parent, opts)
     lineL:SetPoint("LEFT", f, "LEFT", 0, 0)
     lineL:SetPoint("RIGHT", label, "LEFT", -6, 0)
     E:RegisterBorderTexture(lineL)
+    lineL:Hide()
 
     local lineR = f:CreateTexture(nil, "BACKGROUND")
     lineR:SetColorTexture(unpack(c_border()))
@@ -111,6 +113,7 @@ function T:Header(parent, opts)
         frame = f,
         height = height,
         label = label,
+        line = lineR,
         fullWidth = true,
         isHeader = true,
         IsCollapsible = function() return collapsible end,
@@ -487,6 +490,7 @@ function T:Button(parent, opts)
         frame = f,
         height = height,
         label = label,
+        isButton = true,
         GetNaturalWidth = function()
             local w = math.max(BUTTON_MIN_W, measureStringWidth(label) + BUTTON_PAD_X)
             if iconTex then
@@ -656,10 +660,9 @@ function T:Checkbox(parent, opts)
 
     local label = newFont(f, 0)
     label:SetTextColor(unpack(c_text()))
-    if labelTop then
-        label:SetPoint("TOPLEFT", 0, 0)
-        label:SetPoint("TOPRIGHT", 0, 0)
-    else
+    -- one checkbox style everywhere: box first, words to its right. In a row
+    -- with labelled controls the box lines up with their input line.
+    do
         label:SetPoint("LEFT", box, "RIGHT", GAP, 0)
         label:SetPoint("RIGHT", f, "RIGHT", -PAD_R, 0)
     end
@@ -678,8 +681,8 @@ function T:Checkbox(parent, opts)
         if total <= 0 then
             return
         end
-        if labelTop then
-            f:SetHitRectInsets(0, math.max(0, total - BOX - PAD_R), LABEL_TOP_H, 0)
+        if f._artSwitch then
+            f:SetHitRectInsets(0, 0, 0, 0)
             return
         end
         local textW = label:GetStringWidth() or 0
@@ -693,7 +696,31 @@ function T:Checkbox(parent, opts)
         end
     end)
 
+    -- A setting that stands on its own row is a switch on the right edge;
+    -- a tick box stays a tick box inside lists of options.
+    local knob, fill
     local function renderCheck()
+        if f._artSwitch then
+            mark:Hide()
+            knob:ClearAllPoints()
+            if state.checked then
+                knob:SetPoint("RIGHT", box, "RIGHT", -2, 0)
+                local a = c_accent()
+                -- the knob must show on any accent: dark on a bright accent
+                -- (High Contrast gold), white on the rest
+                local bright = 0.299 * a[1] + 0.587 * a[2] + 0.114 * a[3] > 0.6
+                local k = bright and 0.08 or 1
+                knob:SetColorTexture(k, k, k, state.disabled and 0.5 or 1)
+                fill:SetColorTexture(a[1], a[2], a[3], state.disabled and 0.35 or 0.85)
+                fill:Show()
+            else
+                knob:SetPoint("LEFT", box, "LEFT", 2, 0)
+                local d = c_textDim()
+                knob:SetColorTexture(d[1], d[2], d[3], 1)
+                fill:Hide()
+            end
+            return
+        end
         if state.checked then
             mark:Show()
         else
@@ -769,6 +796,7 @@ function T:Checkbox(parent, opts)
             end
             box:SetBackdropBorderColor(unpack(c_border()))
         end
+        if f._artSwitch then renderCheck() end
     end
 
     SetDisabled(evalMaybeFn(opts.disabled, f))
@@ -784,10 +812,60 @@ function T:Checkbox(parent, opts)
         f:SetWidth(natW())
     end
 
+    -- a row of only checkboxes has no labels above it to line up with
+    local function setCompact(compact)
+        if not labelTop then return end
+        compact = compact and true or false
+        if compact == (f._artCompact or false) then return end
+        f._artCompact = compact
+        box:ClearAllPoints()
+        if compact then
+            f:SetHeight(opts.height or H_CHECKBOX)
+            box:SetPoint("LEFT", 0, 0)
+        else
+            f:SetHeight(40)
+            box:SetPoint("TOPLEFT", 0, -(LABEL_TOP_H + BOX_TOP_NUDGE))
+        end
+    end
+
+    local function setSwitch(on)
+        on = on and true or false
+        if on == (f._artSwitch or false) then return end
+        f._artSwitch = on
+        box:ClearAllPoints()
+        label:ClearAllPoints()
+        if on then
+            if not knob then
+                fill = box:CreateTexture(nil, "ARTWORK")
+                fill:SetPoint("TOPLEFT", 1, -1)
+                fill:SetPoint("BOTTOMRIGHT", -1, 1)
+                knob = box:CreateTexture(nil, "OVERLAY")
+                knob:SetSize(12, 12)
+            end
+            box:SetSize(32, 16)
+            box:SetPoint("RIGHT", f, "RIGHT", 0, 0)
+            label:SetPoint("LEFT", f, "LEFT", 0, 0)
+            label:SetPoint("RIGHT", box, "LEFT", -10, 0)
+            knob:Show()
+        else
+            box:SetSize(BOX, BOX)
+            box:SetPoint("LEFT", 0, 0)
+            label:SetPoint("LEFT", box, "RIGHT", GAP, 0)
+            label:SetPoint("RIGHT", f, "RIGHT", -PAD_R, 0)
+            if knob then knob:Hide(); fill:Hide() end
+        end
+        renderCheck()
+        updateHitRect()
+    end
+
     return {
         frame = f,
         height = height,
         label = label,
+        isCheckbox = true,
+        _parts = {kind = "check", label = label, body = box, bodyH = BOX},
+        SetCompact = setCompact,
+        SetSwitch = setSwitch,
         GetNaturalWidth = natW,
         SetChecked = function(v)
             state.checked = v and true or false
@@ -798,7 +876,8 @@ function T:Checkbox(parent, opts)
         end,
         SetLabel = function(t)
             label:SetText(t or "")
-            if not opts.width then
+            -- a switch fills its row: the row sets the width, not the text
+            if not opts.width and not f._artSwitch then
                 f:SetWidth(natW())
             end
             updateHitRect()

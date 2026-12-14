@@ -310,11 +310,27 @@ function T:EditBox(parent, opts)
 
     SetDisabled(evalMaybeFn(opts.disabled, eb))
 
+    if opts.placeholder then
+        -- dim hint shown while the box is empty
+        local hint = newFont(box, 0)
+        hint:SetTextColor(unpack(c_textDim()))
+        hint:SetPoint("LEFT", 6, 0)
+        hint:SetText(opts.placeholder)
+        local function updateHint()
+            hint:SetShown((eb:GetText() or "") == "" and not eb:HasFocus())
+        end
+        eb:HookScript("OnTextChanged", updateHint)
+        eb:HookScript("OnEditFocusGained", updateHint)
+        eb:HookScript("OnEditFocusLost", updateHint)
+        updateHint()
+    end
+
     return {
         frame = container,
         height = container:GetHeight(),
         editBox = eb,
         box = box,
+        _parts = {kind = "edit", label = labelFS, body = box, bodyH = height, labelH = labelFS and 16 or 0, classicH = container:GetHeight()},
         SetText = SetText,
         GetText = function()
             return eb:GetText() or ""
@@ -717,6 +733,7 @@ function T:TextViewer(parent, opts)
         eb:SetCursorPosition(0)
     end
 
+    inst._artRowWidth = true
     return inst
 end
 
@@ -1368,6 +1385,7 @@ function T:ColorSwatch(parent, opts)
         frame = container,
         height = container:GetHeight(),
         button = btn,
+        _parts = {kind = "color", label = label, body = btn, bodyH = size, labelH = labelTop and LABEL_TOP_H or 0, classicH = container:GetHeight(), labelTop = labelTop},
         SetColor = function(r, g, b, a)
             state.r, state.g, state.b, state.a = r or state.r, g or state.g, b or state.b, a or state.a
             paintSwatch()

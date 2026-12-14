@@ -238,15 +238,6 @@ local function buildCircleTab(mod, isDisabled)
             end
         },
 
-        positionDesc = {
-            order = 21,
-            build = function(parent)
-                return T:Description(parent, {
-                    text = L["QoL_PositionDesc"],
-                    sizeDelta = 0
-                })
-            end
-        },
 
         xOffset = {
             order = 22,

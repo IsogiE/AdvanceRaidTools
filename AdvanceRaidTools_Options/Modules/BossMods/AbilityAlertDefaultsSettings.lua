@@ -154,14 +154,6 @@ local function buildBody(parent, defaultsMod, isDisabled)
 
     local y = 0
 
-    y = full(y, track(T:Header(parent, {
-        text = L["BossMods_DefaultAlertAppearance"]
-    })))
-
-    y = full(y, track(T:Description(parent, {
-        text = L["BossMods_DefaultAlertAppearanceDesc"],
-        sizeDelta = 1
-    })))
 
     local previewButton = button({
         text = L["BossMods_DefaultPreview"],
@@ -230,33 +222,72 @@ local function buildBody(parent, defaultsMod, isDisabled)
         end
     })
 
-    y = row(y, { addPreviewBar, removePreviewBar })
-    y = row(y, { addPreviewText, removePreviewText })
+    y = row(y, { addPreviewBar, removePreviewBar, addPreviewText, removePreviewText })
 
-    y = section(y, L["BossMods_DefaultBarAppearance"])
+    -- One table says which font every kind of display uses. Bars and text
+    -- alerts have their own row; everything else (lists, notes, circles'
+    -- text) follows the last row unless a page asks for its own look.
+    local cosmetic = E.db.profile.cosmetic
+    local function applied()
+        refreshAbilityAlerts()
+        defaultsMod:RefreshPreview()
+    end
+    local function applyShared(kind)
+        local home = E:GetModule("HomeSettings", true)
+        if home and home.UpdateCosmetics then home:UpdateCosmetics(true, kind) end
+    end
+    local fontTable = track(T:SettingsTable(parent, {
+        nameTitle = "",
+        columns = {
+            {key = "font", title = L["Font"], kind = "dropdown", width = 132},
+            {key = "outline", title = L["Outline"], kind = "dropdown", width = 104},
+            {key = "size", title = L["Size"] or "Size", kind = "number", width = 78},
+            {key = "texture", title = L["BossMods_AAOptions_BarTexture"], kind = "dropdown", width = 112}
+        },
+        rows = {
+            {key = "bar", name = L["Look_Bars"] or "Bars", cells = {
+                font = {values = fontValues,
+                    get = function() return appearance.bar.font.name end,
+                    set = function(value) appearance.bar.font.name = value end},
+                outline = {values = OUTLINE_VALUES, sorting = OUTLINE_SORTING,
+                    get = function() return appearance.bar.font.outline end,
+                    set = function(value) appearance.bar.font.outline = value end},
+                size = {min = 8, max = 40,
+                    get = function() return appearance.bar.font.size end,
+                    set = function(value) appearance.bar.font.size = math.floor(value) end},
+                texture = {values = statusBarValues,
+                    get = function() return appearance.bar.texture end,
+                    set = function(value) appearance.bar.texture = value end}
+            }},
+            {key = "text", name = L["Look_TextAlerts"] or "Text alerts", cells = {
+                font = {values = fontValues,
+                    get = function() return appearance.text.font.name end,
+                    set = function(value) appearance.text.font.name = value end},
+                outline = {values = OUTLINE_VALUES, sorting = OUTLINE_SORTING,
+                    get = function() return appearance.text.font.outline end,
+                    set = function(value) appearance.text.font.outline = value end},
+                size = {min = 8, max = 72,
+                    get = function() return appearance.text.font.size end,
+                    set = function(value) appearance.text.font.size = math.floor(value) end}
+            }},
+            {key = "rest", name = L["Look_EverythingElse"] or "Everything else", cells = {
+                font = {values = fontValues,
+                    get = function() return cosmetic.fonts.module end,
+                    set = function(value) cosmetic.fonts.module = value; applyShared("font") end},
+                texture = {values = statusBarValues,
+                    get = function() return cosmetic.textures.statusbar end,
+                    set = function(value) cosmetic.textures.statusbar = value; applyShared() end}
+            }}
+        },
+        disabled = isDisabled,
+        onChanged = function()
+            applied()
+            tracker.refresh()
+        end
+    }))
+    y = full(y, fontTable)
 
-    local barFont = dropdown({
-        label = L["Font"],
-        values = fontValues,
-        get = function() return appearance.bar.font.name end,
-        onChange = function(value) appearance.bar.font.name = value end
-    })
-
-    local barFontSize = slider({
-        label = L["BossMods_AAOptions_FontSize"], min = 8, max = 40,
-        get = function() return appearance.bar.font.size end,
-        onChange = function(value) appearance.bar.font.size = math.floor(value) end
-    })
-
-    local barFontOutline = dropdown({
-        label = L["BossMods_AAOptions_FontOutline"],
-        values = OUTLINE_VALUES,
-        sorting = OUTLINE_SORTING,
-        get = function() return appearance.bar.font.outline end,
-        onChange = function(value) appearance.bar.font.outline = value end
-    })
-
-    y = row(y, { barFont, barFontSize, barFontOutline })
+    y = section(y, L["Look_Bars"] or "Bars")
 
     local barWidth = slider({
         label = L["BossMods_AAOptions_BarWidth"], min = 100, max = 800, step = 5,
@@ -270,14 +301,7 @@ local function buildBody(parent, defaultsMod, isDisabled)
         onChange = function(value) appearance.bar.height = math.floor(value) end
     })
 
-    local barTexture = dropdown({
-        label = L["BossMods_AAOptions_BarTexture"],
-        values = statusBarValues,
-        get = function() return appearance.bar.texture end,
-        onChange = function(value) appearance.bar.texture = value end
-    })
-
-    y = row(y, { barWidth, barHeight, barTexture })
+    y = row(y, { barWidth, barHeight })
 
     local barIconEnabled = checkbox({
         text = L["BossMods_AAOptions_EnableAbilityIcon"],
@@ -321,31 +345,6 @@ local function buildBody(parent, defaultsMod, isDisabled)
     })
 
     y = row(y, { backgroundColor, backgroundOpacity })
-
-    y = section(y, L["BossMods_DefaultTextAppearance"])
-
-    local textFont = dropdown({
-        label = L["Font"],
-        values = fontValues,
-        get = function() return appearance.text.font.name end,
-        onChange = function(value) appearance.text.font.name = value end
-    })
-
-    local textFontSize = slider({
-        label = L["BossMods_AAOptions_FontSize"], min = 8, max = 72,
-        get = function() return appearance.text.font.size end,
-        onChange = function(value) appearance.text.font.size = math.floor(value) end
-    })
-
-    local textFontOutline = dropdown({
-        label = L["BossMods_AAOptions_FontOutline"],
-        values = OUTLINE_VALUES,
-        sorting = OUTLINE_SORTING,
-        get = function() return appearance.text.font.outline end,
-        onChange = function(value) appearance.text.font.outline = value end
-    })
-
-    y = row(y, { textFont, textFontSize, textFontOutline })
 
     local totalHeight = math.max(y + 10, 1)
     parent:SetHeight(totalHeight)

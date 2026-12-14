@@ -201,278 +201,62 @@ local function isModuleDisabled()
     return not m or not m:IsEnabled()
 end
 
--- General tab
-local function generalArgs()
+-- The page hosts the Raid Groups editor (RaidGroupsEditor.lua).
+local EDITOR_MIN_H = 452
+
+local function editorArgs()
     return {
-        intro = {
-            order = 1,
-            build = function(parent)
-                return T:Description(parent, {
-                    text = L["RG_GeneralDesc"],
-                    sizeDelta = 1
-                })
-            end
-        },
-
-        spacer = {
-            order = 1.5,
-            build = function(parent)
-                return T:Spacer(parent, {
-                    height = 5
-                })
-            end
-        },
-
-        setupHeader = {
+        editor = {
             order = 10,
-            build = function(parent)
-                return T:Header(parent, {
-                    text = L["RG_Setup"]
-                })
-            end
-        },
-
-        openEditor = {
-            order = 11,
             width = "full",
+            fillViewport = true,
+            minHeight = EDITOR_MIN_H,
             build = function(parent)
-                return T:Button(parent, {
-                    text = L["RG_OpenEditor"],
-                    tooltip = {
-                        title = L["RG_OpenEditor"],
-                        desc = L["RG_OpenEditorDesc"]
-                    },
-                    tooltipAnchor = TOOLTIP_ANCHOR,
-                    onClick = openEditor,
-                    disabled = isModuleDisabled
-                })
-            end
-        }
-    }
-end
-
-local function savedPresetsArgs()
-    local function havePresets()
-        return presetCount() > 0
-    end
-    local function selectedPresetData()
-        local m = Mod()
-        return m and selectedPreset and m:GetPresetByName(selectedPreset)
-    end
-    local function noSelection()
-        return not selectedPresetData()
-    end
-
-    return {
-        listHeader = {
-            order = 50,
-            build = function(parent)
-                return T:Header(parent, {
-                    text = L["RG_QuickActions"]
-                })
-            end
-        },
-
-        empty = {
-            order = 51,
-            hidden = function()
-                return havePresets()
-            end,
-            build = function(parent)
-                return T:Description(parent, {
-                    text = L["RG_NoPresetsYet"],
-                    sizeDelta = 1
-                })
-            end
-        },
-
-        presetSelect = {
-            order = 60,
-            width = "full",
-            hidden = function()
-                return not havePresets()
-            end,
-            build = function(parent)
-                return T:Dropdown(parent, {
-                    label = L["RG_SelectPreset"],
-                    tooltip = {
-                        title = L["RG_SelectPreset"],
-                        desc = "Choose a saved preset for the actions below"
-                    },
-                    tooltipAnchor = TOOLTIP_ANCHOR,
-                    values = presetValues,
-                    get = function()
-                        local m = Mod()
-                        if selectedPreset and m and m:GetPresetByName(selectedPreset) then
-                            return selectedPreset
-                        end
-                        local first = m and m:GetPresets()[1]
-                        selectedPreset = first and first.name or nil
-                        return selectedPreset
-                    end,
-                    onChange = function(v)
-                        selectedPreset = v
-                    end,
-                    disabled = isModuleDisabled
-                })
-            end
-        },
-
-        loadBtn = {
-            order = 61,
-            width = "1/5",
-            hidden = function()
-                return not havePresets()
-            end,
-            build = function(parent)
-                return T:Button(parent, {
-                    text = L["RG_Load"],
-                    tooltip = {
-                        title = L["RG_Load"],
-                        desc = L["RG_LoadIntoEditorDesc"]
-                    },
-                    tooltipAnchor = TOOLTIP_ANCHOR,
-                    disabled = function()
-                        if isModuleDisabled() then
-                            return true
-                        end
-                        return noSelection()
-                    end,
-                    onClick = function()
-                        openEditor()
-                        local preset = selectedPresetData()
-                        if preset then
-                            local m = Mod()
-                            m:LoadPresetIntoSlots(preset.data, preset.note, preset.name)
+                local host = CreateFrame("Frame", nil, parent)
+                host:SetHeight(EDITOR_MIN_H)
+                local function attach()
+                    local m = Mod()
+                    if not (m and m.BuildEditor) then
+                        return
+                    end
+                    local editor = m:BuildEditor()
+                    if not m:IsEnabled() then
+                        editor:Hide()
+                        return
+                    end
+                    if editor:GetParent() ~= host then
+                        editor:SetParent(host)
+                    end
+                    editor:ClearAllPoints()
+                    editor:SetAllPoints(host)
+                    editor:Show()
+                    if editor._layout then
+                        editor._layout()
+                    end
+                end
+                host:SetScript("OnShow", attach)
+                host:SetScript("OnSizeChanged", function()
+                    local m = Mod()
+                    local editor = m and m._editor
+                    if editor and editor:GetParent() == host and editor._layout then
+                        editor._layout()
+                    end
+                end)
+                if host:IsVisible() then
+                    attach()
+                end
+                return {
+                    frame = host,
+                    height = EDITOR_MIN_H,
+                    minHeight = EDITOR_MIN_H,
+                    fullWidth = true,
+                    fillViewport = true,
+                    Refresh = function()
+                        if host:IsVisible() then
+                            attach()
                         end
                     end
-                })
-            end
-        },
-
-        applyBtn = {
-            order = 62,
-            width = "1/5",
-            hidden = function()
-                return not havePresets()
-            end,
-            build = function(parent)
-                return T:Button(parent, {
-                    text = L["RG_ApplyPreset"],
-                    tooltip = {
-                        title = L["RG_ApplyPreset"],
-                        desc = "Apply this preset immediately without opening the editor"
-                    },
-                    tooltipAnchor = TOOLTIP_ANCHOR,
-                    disabled = function()
-                        if isModuleDisabled() then
-                            return true
-                        end
-                        return noSelection()
-                    end,
-                    onClick = function()
-                        local m = Mod()
-                        local preset = selectedPresetData()
-                        if not (m and preset) then
-                            return
-                        end
-                        local assignment, err = m:PresetStringToAssignment(preset.data)
-                        if not assignment then
-                            if err then
-                                E:Printf(err)
-                            end
-                            return
-                        end
-                        local note = preset.note
-                        if note == nil then
-                            note = assignment.note
-                        end
-                        m:ApplyAssignment(assignment.groups, note)
-                    end
-                })
-            end
-        },
-
-        renameBtn = {
-            order = 63,
-            width = "1/5",
-            hidden = function()
-                return not havePresets()
-            end,
-            build = function(parent)
-                return T:Button(parent, {
-                    text = L["RG_Rename"],
-                    tooltip = {
-                        title = L["RG_Rename"],
-                        desc = "Rename this preset"
-                    },
-                    tooltipAnchor = TOOLTIP_ANCHOR,
-                    disabled = function()
-                        if isModuleDisabled() then
-                            return true
-                        end
-                        return noSelection()
-                    end,
-                    onClick = function()
-                        RGUI:ShowRenamePrompt(popupParent(), selectedPreset, function(newName)
-                            selectedPreset = newName
-                        end)
-                    end
-                })
-            end
-        },
-
-        exportBtn = {
-            order = 64,
-            width = "1/5",
-            hidden = function()
-                return not havePresets()
-            end,
-            build = function(parent)
-                return T:Button(parent, {
-                    text = L["Export"],
-                    tooltip = {
-                        title = L["ExportString"],
-                        desc = L["RG_ExportStringDesc"]
-                    },
-                    tooltipAnchor = TOOLTIP_ANCHOR,
-                    disabled = function()
-                        if isModuleDisabled() then
-                            return true
-                        end
-                        return noSelection()
-                    end,
-                    onClick = function()
-                        RGUI:ShowExportViewer(popupParent(), selectedPreset)
-                    end
-                })
-            end
-        },
-
-        deleteBtn = {
-            order = 65,
-            width = "1/5",
-            hidden = function()
-                return not havePresets()
-            end,
-            build = function(parent)
-                return T:Button(parent, {
-                    text = L["RG_Delete"],
-                    tooltip = {
-                        title = L["RG_Delete"],
-                        desc = "Delete this preset"
-                    },
-                    tooltipAnchor = TOOLTIP_ANCHOR,
-                    disabled = function()
-                        if isModuleDisabled() then
-                            return true
-                        end
-                        return noSelection()
-                    end,
-                    onClick = function()
-                        RGUI:ShowDeleteConfirm(popupParent(), selectedPreset)
-                    end
-                })
+                }
             end
         }
     }
@@ -550,7 +334,7 @@ local function buildPanel()
     return {
         type = "group",
         name = L["RaidGroups"],
-        args = T:MergeArgs(generalArgs(), savedPresetsArgs(), dangerArgs())
+        args = T:MergeArgs(editorArgs(), dangerArgs())
     }
 end
 

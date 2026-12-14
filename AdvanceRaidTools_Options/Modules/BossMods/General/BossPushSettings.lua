@@ -240,10 +240,6 @@ local function buildBossPushBody(rightPanel, mod, isDisabled)
     y = full(y, track(T:Header(rightPanel, {
         text = L["BossMods_BossPush"]
     })))
-    y = full(y, track(T:Description(rightPanel, {
-        text = L["BossMods_BossPushDesc"],
-        sizeDelta = 1
-    })))
 
     local unlockY, unlockCtrl = T:UnlockController(rightPanel, y, widthPx, {
         tracker = tracker,
@@ -306,7 +302,6 @@ local function buildBossPushBody(rightPanel, mod, isDisabled)
             return isDisabled() or not selectedBar(mod)
         end
     })
-    y = row(y, {addBtn, duplicateBtn, deleteBtn})
 
     local importBtn = button({
         text = L["Import"],
@@ -363,7 +358,8 @@ local function buildBossPushBody(rightPanel, mod, isDisabled)
             return isDisabled() or not selectedBar(mod)
         end
     })
-    y = row(y, {importBtn, exportBtn, shareBtn})
+
+    y = row(y, {addBtn, duplicateBtn, deleteBtn, importBtn, exportBtn, shareBtn})
 
     y = section(y, "BossMods_BossPushBarSettings")
 

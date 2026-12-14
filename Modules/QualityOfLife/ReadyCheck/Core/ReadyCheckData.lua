@@ -4,6 +4,49 @@ local Data = {}
 E.ReadyCheckData = Data
 
 Data.FOOD_SPELLS = {
+    -- Midnight "Hearty Well Fed" auras (wago.tools, 12.1.7.71423 and 12.2.0.71371).
+    [1232076] = true,
+    [1232078] = true,
+    [1232080] = true,
+    [1232082] = true,
+    [1233704] = true,
+    [1233705] = true,
+    [1233706] = true,
+    [1233707] = true,
+    [1233708] = true,
+    [1233709] = true,
+    [1233710] = true,
+    [1233711] = true,
+    [1233712] = true,
+    [1233713] = true,
+    [1233714] = true,
+    [1233715] = true,
+    [1233716] = true,
+    [1233717] = true,
+    [1233718] = true,
+    [1233719] = true,
+    [1233720] = true,
+    [1233721] = true,
+    [1233722] = true,
+    [1233723] = true,
+    [1233725] = true,
+    [1233726] = true,
+    [1233727] = true,
+    [1233728] = true,
+    [1233729] = true,
+    [1233730] = true,
+    [1233731] = true,
+    [1233732] = true,
+    [1233733] = true,
+    [1284641] = true,
+    [1284642] = true,
+    [1284643] = true,
+    [1284644] = true,
+    [1284647] = true,
+    [1284648] = true,
+    [1284649] = true,
+    [1284650] = true,
+    [1321742] = true,
     [1305155] = true,
     [1305153] = true,
     [1305150] = true,
@@ -87,7 +130,9 @@ Data.RUNE_SPELLS = {
     [453250] = true,
     [1234969] = true,
     [1242347] = true,
-    [1264426] = true
+    [1264426] = true,
+    [1295329] = true, -- Tidesworn Augment Rune
+    [1330530] = true -- Radiant Augmentation (12.2)
 }
 
 Data.RAID_BUFF_SPELLS = {
@@ -134,29 +179,35 @@ Data.FLASK_ITEM_GROUPS = {
         241320,
         245926,
         241321,
-        245927
+        245927,
+        289028
     },
     {
         241322,
         245933,
         241323,
-        245932
+        245932,
+        288772
     },
     {
         241324,
         245931,
         241325,
-        245930
+        245930,
+        289027
     },
     {
         241326,
         245929,
         241327,
-        245928
+        245928,
+        289025
     }
 }
 
 Data.RUNE_ITEMS = {
+    289753, -- Radiant Augment Rune (12.2, not used up)
+    274797, -- Tidesworn Augment Rune
     259085,
     246492,
     243191,
@@ -466,6 +517,7 @@ end
 
 local vantusPrefix
 local wellFedName
+local heartyWellFedName
 
 local function getSpellName(spellID)
     if C_Spell and C_Spell.GetSpellName then
@@ -506,6 +558,16 @@ function Data:GetWellFedName()
     -- localized aura name avoids a spell-ID update for every new food item.
     wellFedName = getSpellName(19705) or getSpellName(308488)
     return wellFedName
+end
+
+function Data:GetHeartyWellFedName()
+    if heartyWellFedName then
+        return heartyWellFedName
+    end
+
+    -- Food that lasts through death uses its own aura name.
+    heartyWellFedName = getSpellName(1233703) or getSpellName(462180)
+    return heartyWellFedName
 end
 
 local function blankScan()
@@ -590,22 +652,25 @@ end
 
 local function scanFood(self, result, unit)
     local queried = false
-    local foodName = self:GetWellFedName()
 
-    -- The localized Well Fed name covers foods whose spell IDs have not yet
+    -- The localized Well Fed names cover foods whose spell IDs have not yet
     -- been added to the fallback list.
-    if type(foodName) == "string" then
-        local auraData, available = getAuraBySpellName(unit, foodName)
-        if available then
-            queried = true
-        end
-        if auraData then
-            local spellID, spellIDAvailable =
-                readAuraField(auraData, "spellId")
-            if not spellIDAvailable or type(spellID) ~= "number" then
-                spellID = nil
+    local names = {self:GetWellFedName(), self:GetHeartyWellFedName()}
+    for index = 1, 2 do
+        local foodName = names[index]
+        if not result.food and type(foodName) == "string" then
+            local auraData, available = getAuraBySpellName(unit, foodName)
+            if available then
+                queried = true
             end
-            storeDetail(result, "food", auraData, spellID)
+            if auraData then
+                local spellID, spellIDAvailable =
+                    readAuraField(auraData, "spellId")
+                if not spellIDAvailable or type(spellID) ~= "number" then
+                    spellID = nil
+                end
+                storeDetail(result, "food", auraData, spellID)
+            end
         end
     end
 
@@ -714,6 +779,7 @@ end
 local function processAuras(self, result, auras)
     local vantus = self:GetVantusPrefix()
     local foodName = self:GetWellFedName()
+    local heartyName = self:GetHeartyWellFedName()
     for _, auraData in ipairs(auras) do
         if valueIsAccessible(auraData) then
             local spellID, spellIDAvailable =
@@ -728,7 +794,8 @@ local function processAuras(self, result, auras)
             end
 
             if (spellID and self.FOOD_SPELLS[spellID]) or
-                (not result.food and foodName and auraName == foodName) then
+                (not result.food and auraName and
+                    (auraName == foodName or auraName == heartyName)) then
                 storeDetail(result, "food", auraData, spellID)
             elseif spellID and self.FLASK_SPELLS[spellID] then
                 storeDetail(result, "flask", auraData, spellID)

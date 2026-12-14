@@ -86,7 +86,7 @@ local function buildTabBody(parent, tabKey)
         return filter.query:find("%S") ~= nil or filter.status ~= "all"
     end
     local search = T:EditBox(container, {
-        label = L["BossMods_SearchFeatures"], default = filter.query,
+        placeholder = L["Search"] or "Search", default = filter.query,
         showCommitButton = false, commitOn = "change", maxLetters = 100, height = 24,
         onChange = function(value)
             filter.query = value
@@ -96,7 +96,6 @@ local function buildTabBody(parent, tabKey)
     search.frame:SetPoint("TOPLEFT", 0, 0)
     search.frame:SetWidth(NAV_WIDTH)
     local statusFilter = T:Dropdown(container, {
-        label = L["BossMods_FeatureFilter"],
         buttonHeight = 24,
         values = {all = L["BossMods_AllFeatures"], enabled = L["BossMods_EnabledFeatures"], disabled = L["BossMods_DisabledFeatures"]},
         sorting = {"all", "enabled", "disabled"}, get = function() return filter.status end,
@@ -105,8 +104,10 @@ local function buildTabBody(parent, tabKey)
             if updateNavigation then updateNavigation() end
         end
     })
-    statusFilter.frame:SetPoint("TOPLEFT", container, "TOPLEFT", NAV_WIDTH + COL_GAP, 0)
-    statusFilter.frame:SetWidth(FILTER_WIDTH)
+    -- the list's own tools sit on top of the list; the page starts at the top
+    search.frame:SetWidth(NAV_WIDTH - 96)
+    statusFilter.frame:SetPoint("TOPLEFT", container, "TOPLEFT", NAV_WIDTH - 92, 0)
+    statusFilter.frame:SetWidth(92)
 
     local body = T:ScrollFrame(container, {
         chrome = false,
@@ -155,7 +156,7 @@ local function buildTabBody(parent, tabKey)
         mouseWheelStep = NAV_ROW_H + NAV_ROW_GAP,
         emptyText = function() return isFiltered() and L["BossMods_NoMatchingFeatures"] or L["BossMods_NoFeatures"] end,
         collapsedState = getNavCollapsedState(tabKey),
-        forceExpanded = isFiltered,
+        forceExpanded = true,
         groups = function()
             if tabKey ~= "Worldcore" or filter.status ~= "all" then return {} end
             local groups = {}
@@ -246,22 +247,13 @@ local function buildTabBody(parent, tabKey)
     body.scroll:HookScript("OnSizeChanged", body.ApplyAutoWidth)
 
     local function layoutToolbar()
-        local width = container:GetWidth()
-        if not width or width <= 0 then width = availW end
-        local controlsHeight = math.max(search.frame:GetHeight(), statusFilter.frame:GetHeight())
-        local buttonsX, buttonsY = NAV_WIDTH + COL_GAP + FILTER_WIDTH + COL_GAP, 16
-        local buttonsWidth = expand.frame:GetWidth() + 6 + collapse.frame:GetWidth()
-        if buttonsX + buttonsWidth > width then
-            buttonsX, buttonsY = NAV_WIDTH + COL_GAP, controlsHeight + 6
-        end
-        toolbarHeight = math.max(controlsHeight,
-            buttonsY + math.max(expand.frame:GetHeight(), collapse.frame:GetHeight())) + TOOLBAR_GAP
-        expand.frame:ClearAllPoints()
-        expand.frame:SetPoint("TOPLEFT", container, "TOPLEFT", buttonsX, -buttonsY)
+        expand.frame:Hide()
+        collapse.frame:Hide()
+        toolbarHeight = math.max(search.frame:GetHeight(), statusFilter.frame:GetHeight()) + 6
         nav.frame:ClearAllPoints()
         nav.frame:SetPoint("TOPLEFT", container, "TOPLEFT", 0, -toolbarHeight)
         body.frame:ClearAllPoints()
-        body.frame:SetPoint("TOPLEFT", container, "TOPLEFT", NAV_WIDTH + COL_GAP, -toolbarHeight)
+        body.frame:SetPoint("TOPLEFT", container, "TOPLEFT", NAV_WIDTH + COL_GAP + 6, 0)
         body.frame:SetPoint("BOTTOMRIGHT", container, "BOTTOMRIGHT", 0, 0)
     end
     layoutToolbar()
@@ -383,11 +375,12 @@ local function buildTabBody(parent, tabKey)
         end
 
         sections = T:CollapsibleSections(wrapper, {
-            state = getSectionState(tabKey .. ":" .. featureKey), refreshLayout = true,
+            state = getSectionState(tabKey .. ":" .. featureKey), refreshLayout = true, hideTitle = true,
             onChanged = function() requestFeatureLayout(featureKey) end
         })
-        local handle = builder(wrapper, mod, isDisabled, requestLayout) or {}
+        local handle = T:WithAnchorContext(mod, builder, wrapper, mod, isDisabled, requestLayout) or {}
         sections:Bind(handle)
+        sections:Apply()
         local h = handle.height or wrapper:GetHeight() or 30
         wrapper:SetHeight(math.max(1, h))
 
@@ -506,6 +499,8 @@ local function buildTabBody(parent, tabKey)
             for term in filter.query:lower():gmatch("%S+") do
                 if not text:find(term, 1, true) then matches = false; break end
             end
+            -- shown on the Bar & Text Settings page instead
+            if feature.key == "DefaultAlertAppearance" then matches = false end
             if matches then features[#features + 1] = feature end
         end
         nav:SetItems(features)
@@ -610,6 +605,51 @@ local function buildTabBody(parent, tabKey)
     return api
 end
 
+-- Builds one Boss Mods settings page inside another page.
+function E:BuildBossModsSettingsWidget(parent, settingsKey, stateKey)
+    local BossMods = E:GetModule("BossMods", true)
+    local builder = BossMods and BossMods:GetSettingsBuilder(settingsKey)
+    if not builder then return nil end
+    local sections = T:CollapsibleSections(parent, {
+        state = getSectionState(stateKey or ("home:" .. settingsKey)),
+        reflow = false,
+        onChanged = function()
+            if E.OptionsUI and E.OptionsUI.QueueRefresh then E.OptionsUI:QueueRefresh("current") end
+        end
+    })
+    local feature = BossMods:GetFeature(settingsKey)
+    local mod = feature and E:GetModule(feature.moduleName, true)
+    if not feature then
+        local handle = builder(parent) or {}
+        sections:Bind(handle)
+        handle.fullWidth = true
+        return handle
+    end
+    -- feature builders draw straight into a host frame
+    local wrapper = CreateFrame("Frame", nil, parent)
+    local mf = E.OptionsUI and E.OptionsUI.mainFrame
+    local hostW = mf and mf._content and (mf._content:GetWidth() - 40) or (parent:GetWidth() or 0)
+    wrapper:SetWidth(math.max(1, math.min(hostW, 640)))
+    wrapper:SetHeight(1)
+    sections.root = wrapper
+    local fsections = T:CollapsibleSections(wrapper, {
+        state = getSectionState((stateKey or settingsKey) .. ":body"),
+        reflow = false,
+        onChanged = function()
+            if E.OptionsUI and E.OptionsUI.QueueRefresh then E.OptionsUI:QueueRefresh("current") end
+        end
+    })
+    local handle = T:WithAnchorContext(mod, builder, wrapper, mod, function() return false end, function() fsections:Apply() end) or {}
+    fsections:Bind(handle)
+    wrapper:SetHeight(math.max(1, handle.height or 1))
+    return {
+        frame = wrapper,
+        fullWidth = true,
+        Refresh = handle.Refresh,
+        Release = handle.Release
+    }
+end
+
 local function buildTabGroup(tab)
     local tabKey = tab.key
     return {
@@ -660,7 +700,8 @@ local function buildBossModsPanel()
 
     local tabs = {}
     for _, tab in ipairs(BossMods:GetTabs()) do
-        if tab.settingsKey or #BossMods:GetFeaturesForTab(tab.key) > 0 then
+        -- Raid Anchors is shown on the Anchors page instead
+        if tab.key ~= "RaidAnchors" and (tab.settingsKey or #BossMods:GetFeaturesForTab(tab.key) > 0) then
             tabs[tab.key] = buildTabGroup(tab)
         end
     end
@@ -669,14 +710,7 @@ local function buildBossModsPanel()
         type = "group",
         name = L["BossMods"],
         childGroups = "tab",
-        args = T:MergeArgs({
-            intro = {
-                type = "description",
-                order = 1,
-                fontSize = "medium",
-                name = L["BossModsDesc"]
-            }
-        }, tabs)
+        args = tabs
     }
 end
 

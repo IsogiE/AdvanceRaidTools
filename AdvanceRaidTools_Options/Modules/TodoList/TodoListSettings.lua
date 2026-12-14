@@ -36,13 +36,6 @@ local function buildPanel()
         type = "group",
         name = L["TodoList"],
         args = {
-            description = {
-                order = 1,
-                width = "full",
-                build = function(parent)
-                    return T:Description(parent, {text = L["TodoList_Desc"], sizeDelta = 1})
-                end
-            },
             editorHeader = {
                 order = 10,
                 width = "full",
@@ -68,13 +61,6 @@ local function buildPanel()
                             end
                         end
                     })
-                end
-            },
-            editorHelp = {
-                order = 12,
-                width = "full",
-                build = function(parent)
-                    return T:Description(parent, {text = L["TodoList_EditorHelp"]})
                 end
             },
             reset = {
@@ -275,13 +261,6 @@ local function buildPanel()
                             mod:ApplyAppearance()
                         end
                     })
-                end
-            },
-            appearanceSpacer = {
-                order = 26,
-                width = "1/3",
-                build = function(parent)
-                    return T:Description(parent, {text = ""})
                 end
             },
             font = {

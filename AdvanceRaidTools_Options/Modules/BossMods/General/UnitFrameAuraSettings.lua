@@ -1,7 +1,7 @@
 local E, L = unpack(ART)
 local T = E.Templates
 local BossMods = E:GetModule("BossMods")
-local collapsedSections = {}
+local selectedDisplay = {}
 
 local function build(parent, mod, isDisabled, requestLayout)
     local width = parent:GetWidth() or 0
@@ -9,8 +9,6 @@ local function build(parent, mod, isDisabled, requestLayout)
     local tracker = T:MakeTracker()
     local track, y = tracker.track, 0
     local featureKey = mod.definition.featureKey
-    local collapsed = collapsedSections[featureKey] or {}
-    collapsedSections[featureKey] = collapsed
     local sections, ui = {}, {}
     local relayout
     local function full(widget)
@@ -24,24 +22,31 @@ local function build(parent, mod, isDisabled, requestLayout)
         return (type(isDisabled) == "function" and isDisabled() or isDisabled == true) or InCombatLockdown()
     end
     full(track(T:Header(parent, {text = L["BossMods_RaidFrameAuras"]})))
-    full(track(T:Description(parent, {text = L["BossMods_RaidFrameAurasDesc"]})))
+    -- one debuff at a time: pick it, then its settings are the rows below
+    local values, sorting = {}, {}
+    for _, display in ipairs(mod.definition.displays) do
+        values[display.key] = display.label
+        sorting[#sorting + 1] = display.key
+    end
+    if not values[selectedDisplay[featureKey]] then selectedDisplay[featureKey] = sorting[1] end
+    full(track(T:Dropdown(parent, {
+        label = L["Debuff"] or "Debuff",
+        values = values,
+        sorting = sorting,
+        get = function() return selectedDisplay[featureKey] end,
+        onChange = function(key)
+            selectedDisplay[featureKey] = key
+            if mod.previewKey and mod.previewKey ~= key then mod:SetPreview(nil) end
+            relayout()
+            tracker.refresh()
+        end
+    })))
     local topHeight = y
     for index, display in ipairs(mod.definition.displays) do
-        if collapsed[display.key] == nil then collapsed[display.key] = index > 1 end
         local function settings() return mod:GetDisplaySettings(display) end
         local section = {rows = {}}
         sections[#sections + 1] = section
         section.key = display.key
-        section.header = track(T:Header(parent, {
-            text = display.label,
-            collapsed = function() return collapsed[display.key] end,
-            onToggle = function(value)
-                collapsed[display.key] = value
-                if value and mod.previewKey == display.key then mod:SetPreview(nil) end
-                relayout()
-                tracker.refresh()
-            end
-        }))
         local function row(...)
             section.rows[#section.rows + 1] = {...}
         end
@@ -80,8 +85,7 @@ local function build(parent, mod, isDisabled, requestLayout)
     relayout = function()
         y = topHeight
         for _, section in ipairs(sections) do
-            full(section.header)
-            local shown = not collapsed[section.key]
+            local shown = section.key == selectedDisplay[featureKey]
             for _, widgets in ipairs(section.rows) do
                 for _, widget in ipairs(widgets) do widget.frame:SetShown(shown) end
                 if shown then

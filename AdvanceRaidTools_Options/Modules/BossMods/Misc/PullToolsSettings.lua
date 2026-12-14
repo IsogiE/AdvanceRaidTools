@@ -9,7 +9,6 @@ local function build(parent, mod, isDisabled)
         y = y + T:PlaceFull(parent, widget, y, width) + 6
     end
     full(T:Header(parent, {text = L["BossMods_PullTools"]}))
-    full(T:Description(parent, {text = L["BossMods_PullToolsDesc"]}))
     for _, setting in ipairs({
         {key = "recoverCountdown", label = "BossMods_PullRecovery", desc = "BossMods_PullRecoveryDesc"},
         {key = "benchGuard", label = "BossMods_PullBenchGuard", desc = "BossMods_PullBenchGuardDesc"}

@@ -629,7 +629,7 @@ local function buildPanel()
         }
     end
 
-    return {
+    local panel = {
         type = "group",
         name = L["Macros"],
         args = {
@@ -1162,6 +1162,33 @@ local function buildPanel()
             }
         }
     }
+
+    -- One row to pick, add, copy or delete a macro; the editor below it is
+    -- where everything about the selected macro happens (its type included).
+    local a = panel.args
+    a.pickHeader = nil
+    a.selected.width = "1/2"
+    a.newMacro = {
+        order = 12,
+        width = "1/6",
+        build = function(parent)
+            return T:LabelAlignedButton(parent, {
+                text = L["Macros_NewMacro"],
+                buttonHeight = CONTROL_H,
+                totalHeight = LABELLED_CONTROL_H,
+                emphasize = true,
+                onClick = function()
+                    m:AddSlot(ui.newType)
+                end,
+                disabled = disabled
+            })
+        end
+    }
+    a.duplicate.width = "1/6"
+    a.delete.width = "1/6"
+    a.createHeader, a.newType, a.add = nil, nil, nil
+    return panel
+
 end
 
 E:RegisterOptions("Macros", 33, buildPanel)

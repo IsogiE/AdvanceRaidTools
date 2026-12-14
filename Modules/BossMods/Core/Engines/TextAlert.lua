@@ -40,12 +40,12 @@ function Engines.TextAlert(config)
         local height = text:GetStringHeight()
         if issecretvalue and issecretvalue(height) then
             if entry and frame:IsShown() then
-                BossMods.DisplayTemplates:Layout(entry.definition.category, true)
+                BossMods.DisplayTemplates:Layout(BossMods.DisplayTemplates:GetCategory(entry), true)
             end
         elseif height ~= state.textHeight then
             state.textHeight = height
             if entry and frame:IsShown() then
-                BossMods.DisplayTemplates:Layout(entry.definition.category, true)
+                BossMods.DisplayTemplates:Layout(BossMods.DisplayTemplates:GetCategory(entry), true)
             end
         end
     end

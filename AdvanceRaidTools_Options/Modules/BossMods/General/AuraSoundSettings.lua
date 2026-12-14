@@ -29,7 +29,6 @@ local function build(parent, mod, isDisabled, requestLayout)
     selectedCategory = selectedCategory or categories[1]
     mod.selectedCategory = selectedCategory.key
     full(track(T:Header(parent, {text = L["BossMods_AuraSounds"]})))
-    full(track(T:Description(parent, {text = L["BossMods_AuraSoundsDesc"]})))
     full(track(T:Dropdown(parent, {
         label = L["Category"], values = categoryValues, sorting = categoryOrder,
         get = function() return mod.selectedCategory end,
@@ -67,22 +66,12 @@ local function build(parent, mod, isDisabled, requestLayout)
             text = L["Enable"], get = function() return settings.enabled end,
             onChange = function(_, value) settings.enabled = value; changed() end, disabled = disabled
         })))
-        if aura.description and aura.description ~= "" then
-            full(track(T:Description(parent, {text = aura.description})))
-        end
         for index, action in ipairs(settings.actions) do
-            if collapsedActions[action] == nil then collapsedActions[action] = index > 1 end
+            collapsedActions[action] = false
             local section = {action = action, rows = {}}
             sections[#sections + 1] = section
             section.header = track(T:Header(parent, {
-                text = L["BossMods_AuraSoundAction"] .. " " .. index,
-                collapsed = function() return collapsedActions[action] end,
-                onToggle = function(value)
-                    collapsedActions[action] = value
-                    if value and previewAction == action then mod:StopPreview(); previewAction = nil end
-                    relayout()
-                    tracker.refresh()
-                end
+                text = L["BossMods_AuraSoundAction"] .. " " .. index
             }))
             local function row(...)
                 section.rows[#section.rows + 1] = {...}

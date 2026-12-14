@@ -45,10 +45,6 @@ local function buildUlatekFangsBody(rightPanel, mod, isDisabled)
     y = full(y, track(T:Header(rightPanel, {
         text = L["BossMods_UlatekGraspingFangsOverview"]
     })))
-    y = full(y, track(T:Description(rightPanel, {
-        text = L["BossMods_UlatekGraspingFangsOverviewDesc"],
-        sizeDelta = 1
-    })))
 
     local unlockY, unlockController = T:UnlockController(rightPanel, y, width, {
         tracker = tracker,

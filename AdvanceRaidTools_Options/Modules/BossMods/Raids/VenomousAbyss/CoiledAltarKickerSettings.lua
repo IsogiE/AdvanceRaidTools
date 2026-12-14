@@ -223,10 +223,6 @@ local function buildKickerBody(rightPanel, mod, isDisabled, featureKey)
     y = full(y, track(T:Header(rightPanel, {
         text = L["BossMods_" .. featureKey]
     })))
-    y = full(y, track(T:Description(rightPanel, {
-        text = L["BossMods_" .. featureKey .. "Desc"],
-        sizeDelta = 1
-    })))
 
     local unlockY, unlockController = T:UnlockController(rightPanel, y, width, {
         tracker = tracker,
@@ -352,7 +348,7 @@ local function buildKickerBody(rightPanel, mod, isDisabled, featureKey)
         })
     })
 
-    y = section(y, L["Text"])
+    y = section(y, "Your kick next")
     y = full(y, checkbox({
         text = (L["Show"] or "Show") .. " "
             .. (L["BossMods_CAKYourKickNext"] or "Your kick next"),

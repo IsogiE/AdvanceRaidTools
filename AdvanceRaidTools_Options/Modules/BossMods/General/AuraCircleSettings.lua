@@ -131,13 +131,6 @@ local function buildAuraCircleBody(rightPanel, mod, isDisabled)
         text = L[definition.labelKey] or definition.labelKey or mod.moduleName
     })))
 
-    if definition.descKey then
-        y = full(y, track(T:Description(rightPanel, {
-            text = L[definition.descKey] or definition.descKey,
-            sizeDelta = 1
-        })))
-    end
-
     local unlockY, unlockController = T:UnlockController(rightPanel, y, width, {
         tracker = tracker,
         isDisabled = isDisabled,

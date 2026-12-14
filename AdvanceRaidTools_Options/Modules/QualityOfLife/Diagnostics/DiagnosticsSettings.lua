@@ -35,12 +35,6 @@ local function build(mod, isDisabled)
         if E.RefreshOptions then E:RefreshOptions() end
     end
     return {
-        __desc = {order = 3, width = "full", build = function(parent)
-            return T:Description(parent, {
-                text = L["Diagnostics_Desc"], sizeDelta = 1,
-                tooltip = function() return mod:GetStatusDetails() end
-            })
-        end},
         share = {order = 10, width = "full", build = function(parent)
             return T:Checkbox(parent, {
                     disabled = isDisabled,

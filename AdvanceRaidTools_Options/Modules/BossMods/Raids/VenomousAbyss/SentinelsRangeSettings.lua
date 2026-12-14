@@ -15,7 +15,6 @@ local function build(parent, mod, isDisabled)
     end
     local function changed() mod:Refresh(); tracker.refresh() end
     full(T:Header(parent, {text = L["BossMods_SentinelsRange"]}))
-    full(T:Description(parent, {text = L["BossMods_SentinelsRangeDesc"]}))
     full(T:Checkbox(parent, {
         text = L["BossMods_SentinelsRangeAllClasses"], get = function() return mod.db.allClasses == true end,
         onChange = function(_, value) mod.db.allClasses = value; changed() end, disabled = disabled

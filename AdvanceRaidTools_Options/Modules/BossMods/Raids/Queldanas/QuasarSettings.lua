@@ -111,11 +111,6 @@ local function buildQuasarBody(rightPanel, mod, isDisabled)
         text = L["BossMods_DarkQuasar"]
     }))
     y = full(y, header)
-    local desc = track(T:Description(rightPanel, {
-        text = L["BossMods_DarkQuasarDesc"],
-        sizeDelta = 1
-    }))
-    y = full(y, desc)
 
     local unlockY, unlockCtrl = T:UnlockController(rightPanel, y, widthPx, {
         tracker = tracker,

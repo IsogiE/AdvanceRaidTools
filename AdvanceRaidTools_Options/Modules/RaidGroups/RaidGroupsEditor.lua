@@ -883,218 +883,87 @@ function RaidGroups:SaveCurrentSlotsAsPreset(name)
     return self:SavePreset(name, data, self:GetEditorNote())
 end
 
+-- Builds the editor frame: actions, presets, groups, players and the note.
+-- The Raid Assignments page hosts it (see RaidGroupSettings.lua).
 function RaidGroups:BuildEditor()
     if self._editor then
         return self._editor
     end
 
-    local f = CreateFrame("Frame", "ART_RaidGroupsEditor", UIParent, "BackdropTemplate")
-    f:SetSize(EDITOR_W, EDITOR_H)
-    f:SetPoint("CENTER")
-    f:SetFrameStrata("DIALOG")
-    f:SetToplevel(true)
-    f:SetMovable(true)
-    f:SetClampedToScreen(true)
-    f:EnableMouse(true)
-    f:RegisterForDrag("LeftButton")
-    f:SetScript("OnDragStart", f.StartMoving)
-    f:SetScript("OnDragStop", f.StopMovingOrSizing)
-    E:SetTemplate(f, "Default")
-    tinsert(UISpecialFrames, "ART_RaidGroupsEditor")
+    local f = CreateFrame("Frame", "ART_RaidGroupsEditor", UIParent)
+    f:SetSize(800, 460)
+    f:Hide()
     self._editor = f
 
-    -- Title
-    local title = E:CreateFontString(f, nil, "OVERLAY", (E.media.normFontSize or 12) + 4)
-    title:SetPoint("TOP", f, "TOP", 0, -8)
-    title:SetText(L["RaidGroups"])
-    E:RegisterAccentText(title)
-
-    local close = T:CloseButton(f, {
-        size = 20,
-        tooltip = L["Close"]
-    })
-    close.frame:SetPoint("TOPRIGHT", f, "TOPRIGHT", -4, -4)
-
-    local OUTER_PAD = 12
-    local PANEL_PAD = 10
-    local PANEL_GAP = 10
-    local CONTENT_TOP = -40
-    local CONTENT_BOTTOM = 12
-
-    local function createContentPanel(parent)
-        local panel = CreateFrame("Frame", nil, parent, "BackdropTemplate")
-        E:SetTemplate(panel, "Transparent")
-        return panel
-    end
-
-    local sourceW = 190
-    local rosterLabelW = 62
-    local rosterInnerW = rosterLabelW + SLOT_W * SLOTS_PER_GROUP + (SLOTS_PER_GROUP - 1) * SLOT_GAP
-    local rosterW = rosterInnerW + PANEL_PAD * 2
-    local sideW = EDITOR_W - OUTER_PAD * 2 - sourceW - rosterW - PANEL_GAP * 2
-
-    local leftCol = createContentPanel(f)
-    leftCol:SetPoint("TOPLEFT", f, "TOPLEFT", OUTER_PAD, CONTENT_TOP)
-    leftCol:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", OUTER_PAD, CONTENT_BOTTOM)
-    leftCol:SetWidth(sourceW)
+    local PAD = T.CARD_PAD or 12
+    local GAP = 8
+    local BTN_H = 24
+    local GROUP_PITCH = SLOT_H + 6
+    local LIST_W = 178
+    local LABEL_W = 58
+    local NOTE_H = 100
+    local HEAD_H = 22
 
     local function setAvailableListShown(shown)
         if RaidGroups._nameListHeader then
-            RaidGroups._nameListHeader:SetShown(shown)
+            RaidGroups._nameListHeader:SetShown(not shown)
         end
         if RaidGroups._nameListFrame then
             RaidGroups._nameListFrame:SetShown(shown)
         end
     end
 
-    local srcHeader = T:Label(leftCol, {
-        text = L["RG_Source"]
-    })
-    srcHeader.frame:SetPoint("TOPLEFT", leftCol, "TOPLEFT", PANEL_PAD, -PANEL_PAD)
-
-    local raidChk = T:Checkbox(leftCol, {
-        text = L["Raid"],
-        onChange = function(_, checked)
-            if checked then
-                f._guildChk.SetChecked(false)
-                f._listSource = "raid"
-            else
-                f._listSource = nil
-            end
-            setAvailableListShown(f._listSource ~= nil)
-            if RaidGroups._nameListScroll then
-                RaidGroups._nameListScroll:SetVerticalScroll(0)
-            end
-            RaidGroups:PopulateNameList()
+    local function panel()
+        return CreateFrame("Frame", nil, f)
+    end
+    local function heading(parent, text)
+        local label = T:Label(parent, {text = text})
+        label.frame:SetPoint("TOPLEFT", parent, "TOPLEFT", PAD, -8)
+        local fs
+        for _, region in ipairs({label.frame:GetRegions()}) do
+            if region.SetTextColor then fs = region end
         end
-    })
-    raidChk.frame:SetPoint("TOPLEFT", srcHeader.frame, "BOTTOMLEFT", 0, -4)
-
-    local guildChk = T:Checkbox(leftCol, {
-        text = L["Guild"],
-        onChange = function(_, checked)
-            if checked then
-                f._raidChk.SetChecked(false)
-                f._listSource = "guild"
-                E:EnsureGuildCache()
-            else
-                f._listSource = nil
-            end
-            setAvailableListShown(f._listSource ~= nil)
-            if RaidGroups._nameListScroll then
-                RaidGroups._nameListScroll:SetVerticalScroll(0)
-            end
-            RaidGroups:PopulateNameList()
-        end
-    })
-    guildChk.frame:SetPoint("LEFT", raidChk.frame, "RIGHT", 10, 0)
-
-    f._raidChk, f._guildChk = raidChk, guildChk
-
-    local listHeader = T:Label(leftCol, {
-        text = L["RG_AvailableNames"]
-    })
-    listHeader.frame:SetPoint("TOPLEFT", raidChk.frame, "BOTTOMLEFT", 0, -10)
-    listHeader.frame:Hide()
-
-    local listSF = T:ScrollFrame(leftCol, {
-        chrome = false,
-        autoWidth = true,
-        minContentWidth = sourceW - PANEL_PAD * 2 - 16,
-        mouseWheelStep = NAME_ROW_H,
-        scrollbarWidth = 10,
-        scrollbarGap = 4
-    })
-
-    listSF.frame:SetPoint("TOPLEFT", listHeader.frame, "BOTTOMLEFT", 0, -6)
-    listSF.frame:SetPoint("BOTTOMRIGHT", leftCol, "BOTTOMRIGHT", -PANEL_PAD, PANEL_PAD)
-    listSF.scroll:HookScript("OnSizeChanged", listSF.ApplyAutoWidth)
-    self._nameListFrame = listSF.frame
-    self._nameListLeftCol = leftCol
-    self._nameListHeader = listHeader.frame
-    self._nameListSF = listSF
-    self._nameListFixedHeight = true
-    self._nameListScrollbarShouldShow = false
-
-    if listSF.scrollbar and listSF.scrollbar.frame then
-        hooksecurefunc(listSF.scrollbar.frame, "Show", function(barFrame)
-            if not RaidGroups._nameListScrollbarShouldShow then
-                barFrame:Hide()
-            end
-        end)
+        if fs then E:RegisterAccentText(fs) end
+        return label
     end
 
-    local scroll = listSF.scroll
-    local refreshPending = false
-    scroll:HookScript("OnVerticalScroll", function()
-        if refreshPending then
+    -- actions
+    local actionBar = panel()
+    actionBar:SetHeight(BTN_H)
+
+    local function actionButton(textKey, onClick, tooltipKey)
+        return T:Button(actionBar, {
+            text = L[textKey],
+            width = 90,
+            height = BTN_H,
+            tooltip = tooltipKey and {title = L[textKey], desc = L[tooltipKey]} or nil,
+            onClick = onClick
+        })
+    end
+    local splitRaidBtn = actionButton("RG_SplitRaid", function() RaidGroups:SplitRaidIntoSlots() end, "RG_SplitRaidDesc")
+    local getRosterBtn = actionButton("RG_GetRoster", function() RaidGroups:ImportRosterToSlots() end)
+    local clearBtn = actionButton("RG_Clear", function() RaidGroups:ClearSlots() end)
+    local exportRosterBtn = actionButton("RG_ExportRoster", function()
+        local text = RaidGroups:GetRosterExportString()
+        if text == "" then
+            E:Printf(L["RG_NotInRaid"])
             return
         end
-        refreshPending = true
-        C_Timer.After(0.05, function()
-            refreshPending = false
-            RaidGroups:RefreshVisibleRows()
-        end)
+        ART.RaidGroupsUI:ShowRosterViewer(RaidGroups._editor, text)
     end)
-    -- Hide the whole listSF frame until source picked
-    listSF.frame:Hide()
-    self._nameListScroll = scroll
+    local sortGroupsOnlyBtn = actionButton("RG_SortGroupsOnly", function() RaidGroups:SortGroupsOnlyFromEditor() end)
+    local applyBtn = actionButton("RG_ApplyAssignment", function() RaidGroups:ApplyFromEditor() end)
+    local leftActions = {splitRaidBtn, getRosterBtn, clearBtn, exportRosterBtn}
+    local rightActions = {applyBtn, sortGroupsOnlyBtn}
 
-    local content = listSF.content
-    content:SetSize(sourceW - PANEL_PAD * 2 - 16, 1)
-    self._nameListContent = content
-
-    -- 8 groups of 5 slots
-    local centreCol = createContentPanel(f)
-    centreCol:SetPoint("TOPLEFT", leftCol, "TOPRIGHT", PANEL_GAP, 0)
-    centreCol:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", OUTER_PAD + sourceW + PANEL_GAP, CONTENT_BOTTOM)
-    centreCol:SetWidth(rosterW)
-
-    local layoutHeader = T:Label(centreCol, {
-        text = "Roster Layout"
-    })
-    layoutHeader.frame:SetPoint("TOPLEFT", centreCol, "TOPLEFT", PANEL_PAD, -PANEL_PAD)
-
-    local splitRaidBtn = T:Button(centreCol, {
-        text = L["RG_SplitRaid"],
-        width = 110,
-        height = 22,
-        tooltip = {
-            title = L["RG_SplitRaid"],
-            desc = L["RG_SplitRaidDesc"]
-        },
-        onClick = function()
-            RaidGroups:SplitRaidIntoSlots()
-        end
-    })
-    splitRaidBtn.frame:SetPoint("TOPRIGHT", centreCol, "TOPRIGHT", -PANEL_PAD, -PANEL_PAD + 2)
-
-    self._slots = {}
-    for g = 1, GROUP_COUNT do
-        local rowY = -38 - (g - 1) * (SLOT_H + 14)
-        local label = E:CreateFontString(centreCol, nil, "OVERLAY")
-        label:SetPoint("TOPLEFT", centreCol, "TOPLEFT", PANEL_PAD, rowY)
-        label:SetText(strformat(L["RG_GroupN"], g))
-        E:RegisterAccentText(label)
-
-        self._slots[g] = {}
-        for s = 1, SLOTS_PER_GROUP do
-            local eb, container = createSlotEditBox(self, centreCol, g, s)
-            container:SetPoint("TOPLEFT", centreCol, "TOPLEFT",
-                PANEL_PAD + rosterLabelW + (s - 1) * (SLOT_W + SLOT_GAP), rowY - 2)
-            self._slots[g][s] = eb
-        end
+    local function fitButton(b, minimum)
+        local textW = b.label and b.label:GetStringWidth() or 0
+        b.frame:SetWidth(math.max(minimum or 0, math.floor(textW + 0.5) + 22))
     end
 
     -- presets
-    local presetPanel = createContentPanel(f)
-    presetPanel:SetPoint("TOPLEFT", centreCol, "TOPRIGHT", PANEL_GAP, 0)
-    presetPanel:SetSize(sideW, 170)
-
-    local presetHeader = T:Label(presetPanel, {
-        text = "Assignment Presets"
-    })
-    presetHeader.frame:SetPoint("TOPLEFT", presetPanel, "TOPLEFT", PANEL_PAD, -PANEL_PAD)
+    local presetPanel = panel()
+    local presetHeader = T:Label(presetPanel, {text = L["RG_Preset"] or "Preset"})
 
     self._selectedPreset = self._selectedPreset or nil
     self._loadedPreset = self._loadedPreset or nil
@@ -1128,8 +997,6 @@ function RaidGroups:BuildEditor()
         end,
         buttonHeight = 24
     })
-    presetDropdown.frame:SetWidth(sideW - PANEL_PAD * 2)
-    presetDropdown.frame:SetPoint("TOPLEFT", presetHeader.frame, "BOTTOMLEFT", 0, -4)
     f._presetDropdown = presetDropdown
 
     local function currentPresetName()
@@ -1156,134 +1023,219 @@ function RaidGroups:BuildEditor()
         end
     end
 
-    local btnW = (sideW - PANEL_PAD * 2 - 4) / 2
+    local function presetButton(text, onClick, disabled)
+        return T:Button(presetPanel, {text = text, width = 60, height = BTN_H, onClick = onClick, disabled = disabled})
+    end
 
-    local loadBtn = T:Button(presetPanel, {
-        text = L["RG_Load"],
-        width = btnW,
-        height = 22,
-        onClick = needsSelection(function(name)
+    local loadBtn = presetButton(L["RG_Load"], needsSelection(function(name)
+        local preset = RaidGroups:GetPresetByName(name)
+        if preset then
+            RaidGroups:LoadPresetIntoSlots(preset.data, preset.note, name)
+        end
+    end))
+
+    local saveCurrentBtn = presetButton(L["Save"] or "Save", function()
+        local name = currentLoadedPresetName()
+        if not name then
+            return
+        end
+        local ok, err = RaidGroups:SaveCurrentSlotsAsPreset(name)
+        if not ok then
+            if err then
+                E:Printf(err)
+            end
+            return
+        end
+        RaidGroups._selectedPreset = name
+        RaidGroups._loadedPreset = name
+        RaidGroups:RefreshPresetList(name)
+    end, function()
+        return currentLoadedPresetName() == nil
+    end)
+
+    local saveBtn = presetButton(L["RG_SaveAsNew"] or "Save as new", function()
+        ART.RaidGroupsUI:ShowSavePresetPrompt(RaidGroups._editor, function(name)
+            RaidGroups._selectedPreset = name
+            RaidGroups._loadedPreset = name
+            RaidGroups:RefreshPresetList(name)
+        end)
+    end)
+
+    local renameBtn = presetButton(L["RG_Rename"], needsSelection(function(name)
+        local wasLoaded = RaidGroups._loadedPreset == name
+        ART.RaidGroupsUI:ShowRenamePrompt(RaidGroups._editor, name, function(newName)
+            RaidGroups._selectedPreset = newName
+            if wasLoaded then
+                RaidGroups._loadedPreset = newName
+            end
+            RaidGroups:RefreshPresetList(newName)
+        end)
+    end))
+
+    local deleteBtn = presetButton(L["RG_Delete"], needsSelection(function(name)
+        ART.RaidGroupsUI:ShowDeleteConfirm(RaidGroups._editor, name, function()
+            if RaidGroups._loadedPreset == name then
+                RaidGroups._loadedPreset = nil
+            end
+            RaidGroups:RefreshPresetList()
+        end)
+    end))
+
+    local importBtn = presetButton(L["Import"], function()
+        ART.RaidGroupsUI:ShowImportPrompt(RaidGroups._editor, function(name)
+            if not name then
+                return
+            end
+            RaidGroups._selectedPreset = name
+            RaidGroups:RefreshPresetList(name)
             local preset = RaidGroups:GetPresetByName(name)
             if preset then
                 RaidGroups:LoadPresetIntoSlots(preset.data, preset.note, name)
             end
         end)
-    })
-    loadBtn.frame:SetPoint("TOPLEFT", presetDropdown.frame, "BOTTOMLEFT", 0, -6)
+    end)
 
-    local saveBtn = T:Button(presetPanel, {
-        text = L["RG_SaveAsPreset"],
-        width = btnW,
-        height = 22,
-        onClick = function()
-            ART.RaidGroupsUI:ShowSavePresetPrompt(RaidGroups._editor, function(name)
-                RaidGroups._selectedPreset = name
-                RaidGroups._loadedPreset = name
-                RaidGroups:RefreshPresetList(name)
-            end)
-        end
-    })
-    saveBtn.frame:SetPoint("LEFT", loadBtn.frame, "RIGHT", 4, 0)
+    local exportBtn = presetButton(L["Export"], needsSelection(function(name)
+        ART.RaidGroupsUI:ShowExportViewer(RaidGroups._editor, name)
+    end))
 
-    local renameBtn = T:Button(presetPanel, {
-        text = L["RG_Rename"],
-        width = btnW,
-        height = 22,
-        onClick = needsSelection(function(name)
-            local wasLoaded = RaidGroups._loadedPreset == name
-            ART.RaidGroupsUI:ShowRenamePrompt(RaidGroups._editor, name, function(newName)
-                RaidGroups._selectedPreset = newName
-                if wasLoaded then
-                    RaidGroups._loadedPreset = newName
-                end
-                RaidGroups:RefreshPresetList(newName)
-            end)
-        end)
-    })
-    renameBtn.frame:SetPoint("TOPLEFT", loadBtn.frame, "BOTTOMLEFT", 0, -4)
-
-    local deleteBtn = T:Button(presetPanel, {
-        text = L["RG_Delete"],
-        width = btnW,
-        height = 22,
-        onClick = needsSelection(function(name)
-            ART.RaidGroupsUI:ShowDeleteConfirm(RaidGroups._editor, name, function()
-                if RaidGroups._loadedPreset == name then
-                    RaidGroups._loadedPreset = nil
-                end
-                RaidGroups:RefreshPresetList()
-            end)
-        end)
-    })
-    deleteBtn.frame:SetPoint("LEFT", renameBtn.frame, "RIGHT", 4, 0)
-
-    local importBtn = T:Button(presetPanel, {
-        text = L["Import"],
-        width = btnW,
-        height = 22,
-        onClick = function()
-            ART.RaidGroupsUI:ShowImportPrompt(RaidGroups._editor, function(name)
-                if not name then
-                    return
-                end
-                RaidGroups._selectedPreset = name
-                RaidGroups:RefreshPresetList(name)
-                local preset = RaidGroups:GetPresetByName(name)
-                if preset then
-                    RaidGroups:LoadPresetIntoSlots(preset.data, preset.note, name)
-                end
-            end)
-        end
-    })
-    importBtn.frame:SetPoint("TOPLEFT", renameBtn.frame, "BOTTOMLEFT", 0, -4)
-
-    local exportBtn = T:Button(presetPanel, {
-        text = L["Export"],
-        width = btnW,
-        height = 22,
-        onClick = needsSelection(function(name)
-            ART.RaidGroupsUI:ShowExportViewer(RaidGroups._editor, name)
-        end)
-    })
-    exportBtn.frame:SetPoint("LEFT", importBtn.frame, "RIGHT", 4, 0)
-
-    local saveCurrentBtn = T:Button(presetPanel, {
-        text = L["RG_SaveCurrentPreset"],
-        width = sideW - PANEL_PAD * 2,
-        height = 22,
-        disabled = function()
-            return currentLoadedPresetName() == nil
-        end,
-        onClick = function()
-            local name = currentLoadedPresetName()
-            if not name then
-                return
+    local presetBtns = {loadBtn, saveCurrentBtn, saveBtn, renameBtn, deleteBtn, importBtn, exportBtn}
+    refreshPresetButtons = function()
+        for _, b in ipairs(presetBtns) do
+            if b.Refresh then
+                b.Refresh()
             end
-            local ok, err = RaidGroups:SaveCurrentSlotsAsPreset(name)
-            if not ok then
-                if err then
-                    E:Printf(err)
-                end
-                return
+        end
+    end
+    f._refreshPresetButtons = refreshPresetButtons
+
+    -- 8 groups of 5 slots
+    local centreCol = panel()
+    heading(centreCol, L["RG_Groups"] or "Groups")
+
+    self._slots = {}
+    local groupLabels, slotContainers = {}, {}
+    for g = 1, GROUP_COUNT do
+        local label = E:CreateFontString(centreCol, nil, "OVERLAY")
+        label:SetText(strformat(L["RG_GroupN"], g))
+        E:RegisterAccentText(label)
+        groupLabels[g] = label
+
+        self._slots[g] = {}
+        slotContainers[g] = {}
+        for s = 1, SLOTS_PER_GROUP do
+            local eb, container = createSlotEditBox(self, centreCol, g, s)
+            self._slots[g][s] = eb
+            slotContainers[g][s] = container
+        end
+    end
+
+    -- players you can drag into a group
+    local leftCol = panel()
+    local srcHeader = heading(leftCol, L["RG_Players"] or "Players")
+
+    local raidChk = T:Checkbox(leftCol, {
+        text = L["Raid"],
+        onChange = function(_, checked)
+            if checked then
+                f._guildChk.SetChecked(false)
+                f._listSource = "raid"
+            else
+                f._listSource = nil
             end
-            RaidGroups._selectedPreset = name
-            RaidGroups._loadedPreset = name
-            RaidGroups:RefreshPresetList(name)
+            setAvailableListShown(f._listSource ~= nil)
+            if RaidGroups._nameListScroll then
+                RaidGroups._nameListScroll:SetVerticalScroll(0)
+            end
+            RaidGroups:PopulateNameList()
         end
     })
-    saveCurrentBtn.frame:SetPoint("TOPLEFT", importBtn.frame, "BOTTOMLEFT", 0, -4)
+    raidChk.frame:SetPoint("TOPLEFT", srcHeader.frame, "BOTTOMLEFT", 0, -6)
 
-    local notePanel = createContentPanel(f)
-    notePanel:SetPoint("TOPLEFT", presetPanel, "BOTTOMLEFT", 0, -PANEL_GAP)
-    notePanel:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -OUTER_PAD, CONTENT_BOTTOM)
-
-    local noteHeader = T:Label(notePanel, {
-        text = "Main Note"
+    local guildChk = T:Checkbox(leftCol, {
+        text = L["Guild"],
+        onChange = function(_, checked)
+            if checked then
+                f._raidChk.SetChecked(false)
+                f._listSource = "guild"
+                E:EnsureGuildCache()
+            else
+                f._listSource = nil
+            end
+            setAvailableListShown(f._listSource ~= nil)
+            if RaidGroups._nameListScroll then
+                RaidGroups._nameListScroll:SetVerticalScroll(0)
+            end
+            RaidGroups:PopulateNameList()
+        end
     })
-    noteHeader.frame:SetPoint("TOPLEFT", notePanel, "TOPLEFT", PANEL_PAD, -PANEL_PAD)
+    guildChk.frame:SetPoint("LEFT", raidChk.frame, "RIGHT", 10, 0)
+
+    f._raidChk, f._guildChk = raidChk, guildChk
+
+    -- shown while no list is picked
+    local listHeader = T:Label(leftCol, {
+        text = L["RG_PickSource"] or "Tick Raid or Guild to list players"
+    })
+    listHeader.frame:SetPoint("TOPLEFT", raidChk.frame, "BOTTOMLEFT", 0, -10)
+
+    local listSF = T:ScrollFrame(leftCol, {
+        chrome = false,
+        autoWidth = true,
+        minContentWidth = LIST_W - PAD * 2 - 16,
+        mouseWheelStep = NAME_ROW_H,
+        scrollbarWidth = 10,
+        scrollbarGap = 4
+    })
+
+    listSF.frame:SetPoint("TOPLEFT", raidChk.frame, "BOTTOMLEFT", 0, -8)
+    listSF.frame:SetPoint("BOTTOMRIGHT", leftCol, "BOTTOMRIGHT", -PAD, PAD)
+    listSF.scroll:HookScript("OnSizeChanged", listSF.ApplyAutoWidth)
+    self._nameListFrame = listSF.frame
+    self._nameListLeftCol = leftCol
+    self._nameListHeader = listHeader.frame
+    self._nameListSF = listSF
+    self._nameListFixedHeight = true
+    self._nameListScrollbarShouldShow = false
+
+    if listSF.scrollbar and listSF.scrollbar.frame then
+        hooksecurefunc(listSF.scrollbar.frame, "Show", function(barFrame)
+            if not RaidGroups._nameListScrollbarShouldShow then
+                barFrame:Hide()
+            end
+        end)
+    end
+
+    local scroll = listSF.scroll
+    local refreshPending = false
+    scroll:HookScript("OnVerticalScroll", function()
+        if refreshPending then
+            return
+        end
+        refreshPending = true
+        C_Timer.After(0.05, function()
+            refreshPending = false
+            RaidGroups:RefreshVisibleRows()
+        end)
+    end)
+    scroll:HookScript("OnSizeChanged", function()
+        RaidGroups:RefreshVisibleRows()
+        RaidGroups:RefreshListScrollbar()
+    end)
+    -- Hide the whole listSF frame until source picked
+    listSF.frame:Hide()
+    self._nameListScroll = scroll
+
+    local content = listSF.content
+    content:SetSize(LIST_W - PAD * 2 - 16, 1)
+    self._nameListContent = content
+
+    -- the note that goes out with the groups
+    local notePanel = panel()
+    local noteHeader = heading(notePanel, L["RG_MainNote"] or "Main Note")
 
     local noteEditor = T:MultilineEditBox(notePanel, {
-        lines = 16,
+        lines = 4,
         get = function()
             return RaidGroups:GetEditorNote()
         end,
@@ -1294,121 +1246,122 @@ function RaidGroups:BuildEditor()
         end
     })
     noteEditor.frame:SetPoint("TOPLEFT", noteHeader.frame, "BOTTOMLEFT", 0, -4)
-    noteEditor.frame:SetPoint("BOTTOMRIGHT", notePanel, "BOTTOMRIGHT", -PANEL_PAD, PANEL_PAD)
+    noteEditor.frame:SetPoint("BOTTOMRIGHT", notePanel, "BOTTOMRIGHT", -PAD, PAD)
     noteEditor.box:ClearAllPoints()
     noteEditor.box:SetPoint("TOPLEFT", noteEditor.frame, "TOPLEFT", 0, 0)
     noteEditor.box:SetPoint("BOTTOMRIGHT", noteEditor.frame, "BOTTOMRIGHT", 0, 0)
     f._noteEditor = noteEditor
 
-    local presetBtns = {loadBtn, saveBtn, renameBtn, deleteBtn, importBtn, exportBtn, saveCurrentBtn}
-    refreshPresetButtons = function()
+    -- everything is placed from the size the page gives the editor
+    local function layout()
+        local W, H = f:GetWidth() or 0, f:GetHeight() or 0
+        if W < 200 or H < 200 then return end
+
+        actionBar:ClearAllPoints()
+        actionBar:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
+        actionBar:SetWidth(W)
+        local x = 0
+        for _, b in ipairs(leftActions) do
+            fitButton(b, 78)
+            b.frame:ClearAllPoints()
+            b.frame:SetPoint("LEFT", actionBar, "LEFT", x, 0)
+            x = x + b.frame:GetWidth() + 6
+        end
+        x = 0
+        for _, b in ipairs(rightActions) do
+            fitButton(b, 78)
+            b.frame:ClearAllPoints()
+            b.frame:SetPoint("RIGHT", actionBar, "RIGHT", -x, 0)
+            x = x + b.frame:GetWidth() + 6
+        end
+        local y = BTN_H + GAP
+
+        -- presets: label, list, then the buttons; they wrap when the page is narrow
+        local innerW = W - PAD * 2
+        local buttonsW = 0
         for _, b in ipairs(presetBtns) do
-            if b.Refresh then
-                b.Refresh()
-            end
+            fitButton(b, 56)
+            buttonsW = buttonsW + b.frame:GetWidth() + 4
         end
-    end
-    f._refreshPresetButtons = refreshPresetButtons
-    local function fitPresetButtons()
+        local labelW = presetHeader.frame:GetWidth() + 10
+        local oneRow = innerW - labelW - buttonsW >= 150
+        local dropW = oneRow and math.min(260, innerW - labelW - buttonsW) or (innerW - labelW)
+        local presetH = oneRow and (BTN_H + 12) or (BTN_H * 2 + 18)
+        presetPanel:ClearAllPoints()
+        presetPanel:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -y)
+        presetPanel:SetSize(W, presetH)
+        presetHeader.frame:ClearAllPoints()
+        presetHeader.frame:SetPoint("LEFT", presetPanel, "TOPLEFT", PAD, -(8 + BTN_H / 2))
+        presetDropdown.frame:ClearAllPoints()
+        presetDropdown.frame:SetPoint("TOPLEFT", presetPanel, "TOPLEFT", PAD + labelW, -6)
+        presetDropdown.frame:SetWidth(dropW)
+        local bx = oneRow and (PAD + labelW + dropW + 8) or PAD
+        local by = oneRow and 6 or (6 + BTN_H + 6)
         for _, b in ipairs(presetBtns) do
-            if b == saveCurrentBtn then
-                b.frame:SetWidth(sideW - PANEL_PAD * 2)
-            else
-                b.frame:SetWidth(btnW)
+            b.frame:ClearAllPoints()
+            b.frame:SetPoint("TOPLEFT", presetPanel, "TOPLEFT", bx, -by)
+            bx = bx + b.frame:GetWidth() + 4
+        end
+        T:DrawCard(f, "presets", 0, y, W, presetH)
+        y = y + presetH + GAP
+
+        -- groups on the left, players on the right
+        -- the groups take what their 8 rows need; the note gets the rest
+        local groupsH = HEAD_H + 10 + GROUP_COUNT * GROUP_PITCH + 6
+        local mainH = groupsH
+        local groupsW = W - LIST_W - GAP
+        centreCol:ClearAllPoints()
+        centreCol:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -y)
+        centreCol:SetSize(groupsW, mainH)
+        local slotW = math.max(60, math.floor((groupsW - PAD * 2 - LABEL_W - (SLOTS_PER_GROUP - 1) * SLOT_GAP) / SLOTS_PER_GROUP))
+        local pitch = math.min(GROUP_PITCH + 8, math.floor((mainH - HEAD_H - 16) / GROUP_COUNT))
+        for g = 1, GROUP_COUNT do
+            local rowY = -(HEAD_H + 10) - (g - 1) * pitch
+            groupLabels[g]:ClearAllPoints()
+            groupLabels[g]:SetPoint("LEFT", centreCol, "TOPLEFT", PAD, rowY - SLOT_H / 2)
+            for s = 1, SLOTS_PER_GROUP do
+                local container = slotContainers[g][s]
+                container:ClearAllPoints()
+                container:SetPoint("TOPLEFT", centreCol, "TOPLEFT", PAD + LABEL_W + (s - 1) * (slotW + SLOT_GAP), rowY)
+                container:SetWidth(slotW)
             end
         end
+        T:DrawCard(f, "groups", 0, y, groupsW, mainH)
+
+        leftCol:ClearAllPoints()
+        leftCol:SetPoint("TOPLEFT", f, "TOPLEFT", groupsW + GAP, -y)
+        leftCol:SetSize(LIST_W, mainH)
+        T:DrawCard(f, "players", groupsW + GAP, y, LIST_W, mainH)
+        y = y + mainH + GAP
+
+        notePanel:ClearAllPoints()
+        notePanel:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -y)
+        notePanel:SetSize(W, math.max(60, H - y))
+        T:DrawCard(f, "note", 0, y, W, math.max(60, H - y))
+
+        RaidGroups:RefreshVisibleRows()
+        RaidGroups:RefreshListScrollbar()
     end
-    fitPresetButtons()
-    f:HookScript("OnShow", fitPresetButtons)
-
-    -- action buttons
-    local actionBar = CreateFrame("Frame", nil, f)
-    actionBar:SetPoint("BOTTOMLEFT", centreCol, "BOTTOMLEFT", PANEL_PAD, PANEL_PAD)
-    actionBar:SetPoint("BOTTOMRIGHT", centreCol, "BOTTOMRIGHT", -PANEL_PAD, PANEL_PAD)
-    actionBar:SetHeight(32)
-    local ACTION_GAP = 8
-
-    local getRosterBtn = T:Button(actionBar, {
-        text = L["RG_GetRoster"],
-        width = 110,
-        height = 26,
-        onClick = function()
-            RaidGroups:ImportRosterToSlots()
-        end
-    })
-    getRosterBtn.frame:SetPoint("LEFT", actionBar, "LEFT", 0, 0)
-
-    local clearBtn = T:Button(actionBar, {
-        text = L["RG_Clear"],
-        width = 70,
-        height = 26,
-        onClick = function()
-            RaidGroups:ClearSlots()
-        end
-    })
-    clearBtn.frame:SetPoint("LEFT", getRosterBtn.frame, "RIGHT", ACTION_GAP, 0)
-
-    local exportRosterBtn = T:Button(actionBar, {
-        text = L["RG_ExportRoster"],
-        width = 125,
-        height = 26,
-        onClick = function()
-            local text = RaidGroups:GetRosterExportString()
-            if text == "" then
-                E:Printf(L["RG_NotInRaid"])
-                return
-            end
-            ART.RaidGroupsUI:ShowRosterViewer(RaidGroups._editor, text)
-        end
-    })
-    exportRosterBtn.frame:SetPoint("LEFT", clearBtn.frame, "RIGHT", ACTION_GAP, 0)
-
-    local sortGroupsOnlyBtn = T:Button(actionBar, {
-        text = L["RG_SortGroupsOnly"],
-        width = 122,
-        height = 26,
-        onClick = function()
-            RaidGroups:SortGroupsOnlyFromEditor()
-        end
-    })
-    sortGroupsOnlyBtn.frame:SetPoint("LEFT", exportRosterBtn.frame, "RIGHT", ACTION_GAP, 0)
-
-    local applyBtn = T:Button(actionBar, {
-        text = L["RG_ApplyAssignment"],
-        width = 128,
-        height = 26,
-        onClick = function()
-            RaidGroups:ApplyFromEditor()
-        end
-    })
-    applyBtn.frame:SetPoint("LEFT", sortGroupsOnlyBtn.frame, "RIGHT", ACTION_GAP, 0)
-
-    local actionBtns = {getRosterBtn, clearBtn, exportRosterBtn, sortGroupsOnlyBtn, applyBtn}
-    local function fitActionButtons()
-        for _, b in ipairs(actionBtns) do
-            local textW = b.label and b.label:GetStringWidth() or 0
-            if textW > 0 then
-                local minimum = math.floor(textW + 0.5) + 20
-                if b.frame:GetWidth() < minimum then
-                    b.frame:SetWidth(minimum)
-                end
-            end
-        end
-    end
-    fitActionButtons()
-    f:HookScript("OnShow", fitActionButtons)
-    f:HookScript("OnShow", function()
-        RaidGroups:RefreshAssignmentNoteEditor()
-    end)
+    f._layout = layout
+    f:SetScript("OnSizeChanged", layout)
+    layout()
 
     -- populate preset list
     self:RefreshPresetList()
 
     f:SetScript("OnShow", function()
+        layout()
         E:InvalidateRosterCache()
+        -- in a group the players you can place are listed straight away
+        if not f._listSource and IsInGroup and IsInGroup() then
+            f._listSource = "raid"
+            raidChk.SetChecked(true)
+            guildChk.SetChecked(false)
+        end
         RaidGroups:PopulateNameList()
         RaidGroups:UpdateSlotTints()
         RaidGroups:RefreshPresetList()
+        RaidGroups:RefreshAssignmentNoteEditor()
         setAvailableListShown(f._listSource ~= nil)
     end)
     f:SetScript("OnHide", function()
@@ -1449,23 +1402,41 @@ function RaidGroups:RefreshPresetList(touchedName)
     end
 end
 
+-- Opening the editor opens ART on the Raid Assignments page.
+local function optionsWindow()
+    local ui = E.OptionsUI
+    return ui, ui and (ui.GetMainFrame and ui:GetMainFrame() or ui.mainFrame)
+end
+
 function RaidGroups:OpenEditor()
     if not self:IsEnabled() then
         return
     end
-    local f = self:BuildEditor()
-    f:Show()
-    f:Raise()
+    if E.InitializeOptionsUI then
+        E:InitializeOptionsUI()
+    end
+    local ui, frame = optionsWindow()
+    if not ui then
+        return
+    end
+    if not (frame and frame:IsShown()) and ui.Toggle then
+        ui:Toggle()
+    end
+    if ui.SelectCategory then
+        ui:SelectCategory("RaidGroups")
+    end
 end
 
 function RaidGroups:CloseEditor()
-    if self._editor then
-        self._editor:Hide()
+    local ui, frame = optionsWindow()
+    if ui and frame and frame:IsShown() and ui.currentKey == "RaidGroups" and ui.Toggle then
+        ui:Toggle()
     end
 end
 
 function RaidGroups:ToggleEditor()
-    if self._editor and self._editor:IsShown() then
+    local ui, frame = optionsWindow()
+    if ui and frame and frame:IsShown() and ui.currentKey == "RaidGroups" then
         self:CloseEditor()
     else
         self:OpenEditor()

@@ -72,7 +72,6 @@ local function buildRaidDebuffsBody(parent, mod, isDisabled)
     end
 
     full(track(T:Header(parent, {text = L["BossMods_RaidDebuffs"]})))
-    full(track(T:Description(parent, {text = L["BossMods_RaidDebuffsDesc"], sizeDelta = 1})))
 
     local unlockY, unlockCtrl = T:UnlockController(parent, y, width, {
         tracker = tracker,

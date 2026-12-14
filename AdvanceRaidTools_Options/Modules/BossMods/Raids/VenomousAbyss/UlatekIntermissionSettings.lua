@@ -170,10 +170,6 @@ local function buildUlatekIntermissionBody(rightPanel, mod, isDisabled)
     y = full(y, track(T:Header(rightPanel, {
         text = L["BossMods_UlatekIntermission"]
     })))
-    y = full(y, track(T:Description(rightPanel, {
-        text = L["BossMods_UlatekIntermissionDesc"],
-        sizeDelta = 1
-    })))
     local unlockY
     unlockY, unlockController = T:UnlockController(rightPanel, y, width, {
         tracker = tracker,

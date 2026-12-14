@@ -293,15 +293,6 @@ local function buildPanel()
     })
 
     local header = {
-        desc = {
-            order = 1,
-            build = function(parent)
-                return T:Description(parent, {
-                    text = L["AddonCheckerDesc"],
-                    sizeDelta = 1
-                })
-            end
-        },
         spacer = {
             order = 1.5,
             build = function(parent)

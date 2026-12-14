@@ -339,13 +339,6 @@ local function buildPanel()
     end
 
     local args = {
-        description = {
-            order = 1,
-            width = "full",
-            build = function(parent)
-                return T:Description(parent, {text = L["MythicPlusGrouper_Desc"], sizeDelta = 1})
-            end
-        },
         interestHeader = {
             order = 10,
             width = "full",
@@ -434,13 +427,6 @@ local function buildPanel()
         width = "full",
         build = function(parent)
             return T:Header(parent, {text = L["MythicPlusGrouper_KeysHeader"]})
-        end
-    }
-    args.resultsLegend = {
-        order = 30.25,
-        width = "full",
-        build = function(parent)
-            return T:Description(parent, {text = L["MythicPlusGrouper_ResultsLegend"]})
         end
     }
     args.keystoneLevelRange = {
