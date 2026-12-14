@@ -1485,8 +1485,9 @@ local function buildArgsInto(parent, args, path, inheritedHandler, startY, conte
                 fr:ClearAllPoints()
                 if it.widget._artText then
                     -- a status line starts where the text in a card starts
-                    fr:SetPoint("TOPLEFT", parent, "TOPLEFT", x + T.CARD_PAD, -sY)
-                    fr:SetWidth(math.max(1, math.min(sizes[i], rowWidth(parent, w)) - 2 * T.CARD_PAD))
+                    local inset = T.CARD_PAD - (it.widget._artTextInset or 0)
+                    fr:SetPoint("TOPLEFT", parent, "TOPLEFT", x + inset, -sY)
+                    fr:SetWidth(math.max(1, math.min(sizes[i], rowWidth(parent, w)) - 2 * inset))
                 else
                     fr:SetPoint("TOPLEFT", parent, "TOPLEFT", x, -sY)
                     fr:SetWidth(sizes[i])
@@ -1636,8 +1637,9 @@ local function buildArgsInto(parent, args, path, inheritedHandler, startY, conte
                 fr:SetWidth(rowWidth(parent) - 2)
             elseif widget._artText then
                 if y > 0.5 then y = y + 6 end
-                fr:SetPoint("TOPLEFT", parent, "TOPLEFT", T.CARD_PAD, -y)
-                fr:SetWidth(math.max(1, rowWidth(parent) - 2 * T.CARD_PAD))
+                local inset = T.CARD_PAD - (widget._artTextInset or 0)
+                fr:SetPoint("TOPLEFT", parent, "TOPLEFT", inset, -y)
+                fr:SetWidth(math.max(1, rowWidth(parent) - 2 * inset))
             elseif not fills and (fr:GetHeight() or 0) <= 60 then
                 -- a short full-width control lines up with the rows
                 fr:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -y)

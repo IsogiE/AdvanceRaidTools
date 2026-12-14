@@ -75,6 +75,18 @@ T.Description = function(self, parent, opts, ...)
 end
 
 
+local originalStatusLine = T.StatusLine
+if originalStatusLine then
+    T.StatusLine = function(self, parent, opts, ...)
+        local widget = originalStatusLine(self, parent, opts, ...)
+        if widget then
+            widget._artText = true
+            widget._artTextInset = (opts and opts.padding) or 4
+        end
+        return widget
+    end
+end
+
 -- Rows space themselves, so spacers are not drawn.
 local originalSpacer = T.Spacer
 if originalSpacer then
