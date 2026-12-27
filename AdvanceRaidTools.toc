@@ -49,6 +49,7 @@ Modules\Nicknames\Nicknames.lua
 Modules\Nicknames\Addons\Nicknames.xml
 
 Modules\RaidGroups\RaidGroups.lua
+Modules\RaidGroups\SplitWarnings.lua
 
 Modules\MythicPlusGrouper\MythicPlusGrouper.lua
 
