@@ -24,6 +24,8 @@ local ROWS = 3
 local COLUMN_GAP = 8
 local ROW_SPACING = 2
 local EMPTY_CONTAINER_HEIGHT = 1
+local RAID_SLOTS = 40
+local CONTAINERS_PER_BATCH = 4
 local TIMERS = {
     [15] = {180},
     [16] = {190}
@@ -361,19 +363,19 @@ function UlatekFangs:UpdateContainerNames()
     end
 end
 
-function UlatekFangs:EnsureContainers()
+function UlatekFangs:PrepareContainers()
+    if self.containers and #self.containers == RAID_SLOTS then
+        return true
+    end
     if not self:EnsureFrames() or not loadAuraContainer() then
         return false
     end
-    if self.containers then
-        self:LayoutContainers()
-        return true
-    end
 
-    self.containers = {}
+    self.containers = self.containers or {}
     local layout = self:GetLayout()
 
-    for raidIndex = 1, 40 do
+    local last = math.min(#self.containers + CONTAINERS_PER_BATCH, RAID_SLOTS)
+    for raidIndex = #self.containers + 1, last do
         local unit = "raid" .. raidIndex
         local state = {
             unit = unit,
@@ -416,13 +418,15 @@ function UlatekFangs:EnsureContainers()
         self.containers[#self.containers + 1] = state
     end
 
-    self:LayoutContainers()
-    return true
+    return #self.containers == RAID_SLOTS
 end
 
 function UlatekFangs:SetContainersShown(shown)
-    if shown and not self:EnsureContainers() then
-        return false
+    if shown then
+        if not self.containers or #self.containers < RAID_SLOTS then
+            return false
+        end
+        self:LayoutContainers()
     end
 
     self:UpdateContainerNames()
@@ -613,6 +617,10 @@ function UlatekFangs:StopOverview()
 end
 
 function UlatekFangs:CancelEncounterTimers()
+    if self.prepareTimer then
+        self:CancelTimer(self.prepareTimer)
+        self.prepareTimer = nil
+    end
     for _, timer in ipairs(self.encounterTimers or {}) do
         self:CancelTimer(timer)
     end
@@ -628,8 +636,24 @@ function UlatekFangs:ScheduleOverview(difficultyID)
         return
     end
 
-    self.encounterTimers = {}
     local encounterStart = self.encounterStartTime or GetTime()
+
+    -- Spread frame creation across ticks and preserve the original pull timing.
+    local function prepare()
+        self.prepareTimer = nil
+        if not self.encounterActive or not self:IsEnabled() then
+            return
+        end
+        if self:PrepareContainers() then
+            self:ScheduleOverviewTimers(timers, encounterStart)
+        elseif GetTime() - encounterStart < timers[#timers] + DURATION then
+            self.prepareTimer = self:ScheduleTimer(prepare, self.containers and 0.05 or 1)
+        end
+    end
+    self.prepareTimer = self:ScheduleTimer(prepare, 0.05)
+end
+
+function UlatekFangs:ScheduleOverviewTimers(timers, encounterStart)
     local elapsed = GetTime() - encounterStart
 
     for _, applyTime in ipairs(timers) do
