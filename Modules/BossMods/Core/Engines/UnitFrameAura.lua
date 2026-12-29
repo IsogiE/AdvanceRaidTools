@@ -56,6 +56,21 @@ function Engines.UnitFrameAura(config)
         text:SetFont(Engines.Shared.FetchFont("PT Sans Narrow"), 14, "OUTLINE")
         text:SetPoint("CENTER")
         slot.icon, slot.cooldown, slot.countdown = icon, cooldown, text
+        if definition.glow then
+            BossMods.Alerts:StartGlow({frame = button, color = definition.glow, thickness = 2, key = definition.key})
+        end
+        if definition.caption then
+            local label = overlay:CreateFontString(nil, "OVERLAY")
+            label:SetFont(Engines.Shared.FetchFont("PT Sans Narrow"), 10, "OUTLINE")
+            label:SetPoint("TOP", button, "BOTTOM", 0, -2)
+            label:SetText(definition.caption)
+        end
+        if definition.stacks then
+            local count = overlay:CreateFontString(nil, "OVERLAY")
+            count:SetFont(Engines.Shared.FetchFont("PT Sans Narrow"), 12, "OUTLINE")
+            count:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", 1, -2)
+            if slot == preview then count:SetText("3") else button:SetApplicationCount(count, {}) end
+        end
     end
 
     local function applyAppearance(slot, settings)
@@ -91,7 +106,8 @@ function Engines.UnitFrameAura(config)
         frame:SetFrameLevel(unitFrame:GetFrameLevel() + 100)
         frame:SetScale(settings.size / BASE_SIZE)
         frame:ClearAllPoints()
-        frame:SetPoint("CENTER", unitFrame, "CENTER", settings.x, settings.y)
+        local scale = definition.unit and frame:GetScale() or 1
+        frame:SetPoint("CENTER", unitFrame, "CENTER", settings.x / scale, settings.y / scale)
     end
 
     local function stopPreview()
@@ -177,7 +193,12 @@ function Engines.UnitFrameAura(config)
     function handle:Prepare(units, frames)
         if not Engines.CanConfigureUnitFrameAuras() or not loadAuraContainer() then return false end
         local settings = config.getSettings()
-        for index = 1, 40 do
+        if definition.unit then
+            units, frames = {definition.unit}, {[definition.unit] = UIParent}
+        end
+        -- Spread the cost of new raid icons and their glow regions over several frames.
+        local limit = definition.glow and math.min(#units, #slots + 4) or #units
+        for index = 1, math.max(#slots, limit) do
             local slot = slots[index]
             if not slot then slot = createSlot(); slots[index] = slot end
             local unit = units[index]
@@ -201,7 +222,7 @@ function Engines.UnitFrameAura(config)
         end
         self:SetShown(shown)
         refreshPreview()
-        return true
+        return true, #slots < #units
     end
 
     function handle:SetPreview(value)

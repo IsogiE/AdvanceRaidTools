@@ -3894,7 +3894,8 @@ function AbilityAlerts:OnBigWigsStage(module, stage)
     -- A new BigWigs stage invalidates timers from the previous encounter
     -- phase. Clear ART's delayed work at the same boundary so a stopped
     -- phase-one timer cannot create an alert during a later phase.
-    self:ResetAlerts()
+    -- Timeline-driven displays have their own phase boundaries.
+    self:ResetAlerts(config.preserveOnStage and config.preserveOnStage(self))
 
     if config.onBigWigsStage then
         config.onBigWigsStage(self, module, stage)
@@ -4664,24 +4665,23 @@ end
 -- Reset
 -------------------------------------------------------------------------------
 
-function AbilityAlerts:ResetAlerts()
+function AbilityAlerts:ResetAlerts(preserve)
     self.postHitLifecycleToken =
         self.postHitLifecycleToken + 1
 
     for spellID in pairs(self.abilitiesBySpellID) do
-        self:InvalidateAbility(spellID)
+        if not (preserve and preserve[spellID]) then self:InvalidateAbility(spellID) end
     end
 
-    for _, bar in pairs(self.bars) do
-        if bar:IsRunning() then
-            bar:Stop()
+    for id, bar in pairs(self.bars) do
+        if not (preserve and preserve[id]) then
+            if bar:IsRunning() then bar:Stop() end
+            bar:Hide()
         end
-
-        bar:Hide()
     end
 
-    for _, alert in pairs(self.textAlerts) do
-        alert:Hide()
+    for id, alert in pairs(self.textAlerts) do
+        if not (preserve and preserve[id]) then alert:Hide() end
     end
 
     for _, ability in pairs(self.abilitiesBySpellID) do

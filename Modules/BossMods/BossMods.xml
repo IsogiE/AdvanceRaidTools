@@ -70,6 +70,7 @@
     <Script file="Raids\UnbindingOfKithix\AddSoakCircle.lua"/>
 
     <Script file="Raids\Worldcore\PhaseTimers.lua"/>
+    <Script file="Raids\Worldcore\Reminders.lua"/>
     <Script file="Raids\Worldcore\AbilityData.lua"/>
     <Script file="Raids\Worldcore\UnitFrameAuras.lua"/>
     <Script file="Raids\Worldcore\AbilityAlertConfig.lua"/>

@@ -115,7 +115,15 @@ local function getAssignmentPreviewState(ability)
 end
 
 local function onBigWigsStartBar(self, spellID, bigWigsText, duration, _, spellKey)
-    if spellID == PROLIFERATE_SPELL_ID then
+    if spellID == 1326343 and self.worldcorePhase then
+        -- Mind Crush can already supply the 7.8s soak countdown.
+        local settings = self:GetAbilitySettings(spellID)
+        local key = self.worldcorePhase.mythic and "mythic" or "heroic"
+        if settings and settings.difficulties[key] and settings.bar and settings.bar.enabled then
+            self.worldcorePhase.soakImpact = GetTime() + duration + 7.8
+            self.worldcorePhase.soakToken = self:CreateCustomTriggerToken()
+        end
+    elseif spellID == PROLIFERATE_SPELL_ID then
         local endsAt = GetTime() + (tonumber(duration) or 0)
         local last = self.worldcoreProliferateEndsAt
         if not last or math.abs(endsAt - last) > 5 then
@@ -133,10 +141,11 @@ local function onBigWigsStartBar(self, spellID, bigWigsText, duration, _, spellK
     end
 end
 
-local function onEncounterStart(self)
+local function onEncounterStart(self, ...)
     self.worldcoreProliferateCast = nil
     self.worldcoreProliferateEndsAt = nil
     self.worldcoreArrowsStarted = nil
+    E.WorldcoreReminders.Start(self, ...)
 end
 
 E:CreateAbilityAlertsModule({
@@ -149,6 +158,11 @@ E:CreateAbilityAlertsModule({
     extraSpellKeys = {MATRIX_CLEARS_KEY},
     onBigWigsStartBar = onBigWigsStartBar,
     onEncounterStart = onEncounterStart,
+    resetEncounterTracking = E.WorldcoreReminders.Reset,
+    preserveOnStage = function(self)
+        return self.worldcorePhase and self.worldcorePhase.active
+    end,
+    events = E.WorldcoreReminders.events,
     getAssignmentTextState = getAssignmentTextState,
     getAssignmentPreviewState = getAssignmentPreviewState
 })

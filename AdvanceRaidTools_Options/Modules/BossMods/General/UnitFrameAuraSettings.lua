@@ -21,7 +21,7 @@ local function build(parent, mod, isDisabled, requestLayout)
     local function disabled()
         return (type(isDisabled) == "function" and isDisabled() or isDisabled == true) or InCombatLockdown()
     end
-    full(track(T:Header(parent, {text = L["BossMods_RaidFrameAuras"]})))
+    full(track(T:Header(parent, {text = L[mod.definition.labelKey or "BossMods_RaidFrameAuras"]})))
     -- one debuff at a time: pick it, then its settings are the rows below
     local values, sorting = {}, {}
     for _, display in ipairs(mod.definition.displays) do
@@ -76,8 +76,9 @@ local function build(parent, mod, isDisabled, requestLayout)
             }))
         end
         row(slider(L["Size"], "size", 16, 64))
-        local x = slider(L["OffsetX"], "x", -100, 100)
-        local offsetY = slider(L["OffsetY"], "y", -100, 100)
+        local limit = display.unit and 600 or 100
+        local x = slider(L["OffsetX"], "x", -limit, limit)
+        local offsetY = slider(L["OffsetY"], "y", -limit, limit)
         row(x, offsetY)
         row(checkbox(L["BossMods_RaidFrameAurasCooldown"], "showCooldown"))
         row(checkbox(L["BossMods_RaidFrameAurasCountdown"], "showCountdown"))

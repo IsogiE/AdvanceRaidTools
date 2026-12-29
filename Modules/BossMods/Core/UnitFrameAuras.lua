@@ -24,7 +24,8 @@ function BossMods:RegisterUnitFrameAuraFeature(definition)
         assert(not defaults.displays[display.key], "Duplicate unit-frame aura key")
         defaults.displays[display.key] = {
             enabled = display.defaultEnabled == true, allRoles = false,
-            size = 26, x = 0, y = 0, showCooldown = true, showCountdown = false
+            size = display.unit and 40 or 26, x = display.x or 0, y = display.y or 0,
+            showCooldown = true, showCountdown = display.unit ~= nil and not display.stacks
         }
     end
     E:RegisterModuleDefaults(definition.moduleName, defaults)
@@ -38,8 +39,9 @@ function BossMods:RegisterUnitFrameAuraFeature(definition)
         if type(settings) ~= "table" then settings = {}; self.db.displays[display.key] = settings end
         if settings.enabled == nil then settings.enabled = display.defaultEnabled == true end
         settings.size = clamp(settings.size, 16, 64, 26)
-        settings.x = clamp(settings.x, -100, 100, 0)
-        settings.y = clamp(settings.y, -100, 100, 0)
+        local limit = display.unit and 600 or 100
+        settings.x = clamp(settings.x, -limit, limit, display.x or 0)
+        settings.y = clamp(settings.y, -limit, limit, display.y or 0)
         settings.showCooldown = settings.showCooldown ~= false
         settings.showCountdown = settings.showCountdown == true
         return settings
@@ -51,7 +53,9 @@ function BossMods:RegisterUnitFrameAuraFeature(definition)
             local allowedRole = settings.allRoles == true or not display.roles or display.roles[self.role] == true
             local active = self:IsEnabled() and self.encounterActive == true
                 and settings.enabled == true and allowedRole
-                and display.stages[self.stage] == true and not self.hiddenByChannel[display.key]
+                and (display.allStages or display.stages[self.stage] == true)
+                and (not display.difficulties or display.difficulties[self.difficulty])
+                and not self.hiddenByChannel[display.key]
             local engine = self.displays[display.key]
             if engine then engine:SetShown(active) end
         end
@@ -81,7 +85,8 @@ function BossMods:RegisterUnitFrameAuraFeature(definition)
                 })
                 self.displays[display.key] = engine
             end
-            engine:Prepare(units, frames)
+            local _, pending = engine:Prepare(units, frames)
+            if pending then self:ScheduleRefresh() end
         end
         self:UpdateDisplays()
     end
@@ -108,10 +113,12 @@ function BossMods:RegisterUnitFrameAuraFeature(definition)
         for _, engine in pairs(self.displays) do engine:SetPreview(false); engine:SetShown(false) end
     end
 
-    function mod:OnEncounterStart(_, encounterID)
+    function mod:OnEncounterStart(_, encounterID, _, difficulty)
         self:StopEncounter()
         if encounterID ~= definition.encounterID then return end
         self.encounterActive, self.stage = true, 1
+        self.difficulty = difficulty
+        self:UpdateDisplays()
         self:ScheduleRefresh()
     end
 
@@ -121,6 +128,10 @@ function BossMods:RegisterUnitFrameAuraFeature(definition)
         if not stage then return end
         self.stage = stage
         self:UpdateDisplays()
+    end
+
+    function mod:OnReminderStage(_, encounter, stage)
+        if encounter == definition.encounterID then self:OnStage(nil, stage) end
     end
 
     function mod:OnChannel(event, unit)
@@ -151,6 +162,9 @@ function BossMods:RegisterUnitFrameAuraFeature(definition)
         self:RegisterEvent("UNIT_SPELLCAST_CHANNEL_START", "OnChannel")
         self:RegisterEvent("UNIT_SPELLCAST_CHANNEL_STOP", "OnChannel")
         self:RegisterMessage("ART_PROFILE_CHANGED", "Refresh")
+        if definition.reminderStages then
+            self:RegisterMessage("ART_WORLDCORE_STAGE", "OnReminderStage")
+        end
         local library = E.Libs.LibGetFrame
         if library and library.RegisterCallback then
             library.RegisterCallback(self, "GETFRAME_REFRESH", "ScheduleRefresh")
@@ -159,7 +173,9 @@ function BossMods:RegisterUnitFrameAuraFeature(definition)
         end
         self.bigWigsSubscription = BossMods.BigWigs:Subscribe({
             owner = definition.featureKey,
-            onStage = function(module, stage) self:OnStage(module, stage) end,
+            onStage = function(module, stage)
+                if not definition.reminderStages then self:OnStage(module, stage) end
+            end,
             onStartPull = function() self:Refresh() end
         })
         self:Refresh()
@@ -183,8 +199,8 @@ function BossMods:RegisterUnitFrameAuraFeature(definition)
     E:RegisterBossModFeature(definition.featureKey, {
         tab = definition.tab, order = definition.order or 110,
         bossKey = definition.bossKey, bossLabelKey = definition.bossLabelKey, bossOrder = definition.bossOrder,
-        labelKey = "BossMods_RaidFrameAuras", navLabelKey = "BossMods_RaidFrameAuras",
-        descKey = "BossMods_RaidFrameAurasDesc", moduleName = definition.moduleName
+        labelKey = definition.labelKey or "BossMods_RaidFrameAuras", navLabelKey = definition.labelKey or "BossMods_RaidFrameAuras",
+        descKey = definition.descKey or "BossMods_RaidFrameAurasDesc", moduleName = definition.moduleName
     })
     self.unitFrameAuraFeatures[#self.unitFrameAuraFeatures + 1] = definition.featureKey
 end

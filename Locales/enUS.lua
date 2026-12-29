@@ -77,6 +77,8 @@ L["BossMods_SentinelsRangeDesc"] = "Boss 1/2 ranges and the Vitriolic Spread cyc
 L["BossMods_SentinelsRangeAllClasses"] = "Show for all classes"
 
 L["BossMods_RaidFrameAuras"] = "Raidframe Auras"
+L["BossMods_WorldcoreAuras"] = "Aura Icons & Glows"
+L["BossMods_WorldcoreAurasDesc"] = "Track active boss and player effects and highlight affected raid members."
 L["BossMods_RaidFrameAurasDesc"] = "Boss debuffs on group frames."
 L["BossMods_RaidFrameAurasAllRoles"] = "Show regardless of my role"
 L["BossMods_RaidFrameAurasCooldown"] = "Show cooldown swipe"

@@ -175,6 +175,7 @@ E.WorldcoreAbilityData = {
 }
 
 for _, boss in ipairs(E.WorldcoreAbilityData) do
+    E.WorldcoreReminders.AddAbilities(boss)
     boss.raidKey = "Worldcore"
     boss.featureKey = "Worldcore" .. boss.bossKey
     if #boss.abilities > 0 then
